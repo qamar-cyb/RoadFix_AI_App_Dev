@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "486505885496",
+    "project_id": "roadfix-ai-flutter-app",
+    "storage_bucket": "roadfix-ai-flutter-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:486505885496:android:2818a6fb0500fb63595bcd",
+        "android_client_info": {
+          "package_name": "com.example.roadfix_ai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBn11Bvo81CAejfmQMPvSAvK_Qj6aYfk14"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
