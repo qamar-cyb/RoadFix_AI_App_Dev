@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../services/auth/auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -33,9 +34,7 @@ class HomeScreen extends StatelessWidget {
               ),
               child: Icon(icon, color: AppColors.primary, size: 25),
             ),
-
             const SizedBox(width: 15),
-
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -59,7 +58,6 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-
             const Icon(
               Icons.arrow_forward_ios_rounded,
               size: 16,
@@ -77,6 +75,57 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _confirmLogout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text(
+            'Logout',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          content: const Text(
+            'Are you sure you want to logout from RoadFix AI?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, false);
+              },
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(dialogContext, true);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Logout'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout != true) return;
+
+    try {
+      await AuthService().logout();
+    } catch (e) {
+      if (!context.mounted) return;
+
+      _showMessage(context, 'Logout failed. Please try again.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -91,6 +140,12 @@ class HomeScreen extends StatelessWidget {
               _showMessage(context, 'Notifications module is coming soon.');
             },
             icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: 'Notifications',
+          ),
+          IconButton(
+            onPressed: () => _confirmLogout(context),
+            icon: const Icon(Icons.logout_rounded),
+            tooltip: 'Logout',
           ),
           const SizedBox(width: 8),
         ],
@@ -201,8 +256,9 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.map_outlined,
                 title: 'Hazard Map',
                 subtitle: 'Explore reported road hazards',
-                onTap: () =>
-                    _showMessage(context, 'Hazard map module is coming soon.'),
+                onTap: () {
+                  _showMessage(context, 'Hazard map module is coming soon.');
+                },
               ),
 
               const SizedBox(height: 12),
@@ -211,8 +267,9 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.history_rounded,
                 title: 'My Reports',
                 subtitle: 'Track your submitted reports',
-                onTap: () =>
-                    _showMessage(context, 'My Reports module is coming soon.'),
+                onTap: () {
+                  _showMessage(context, 'My Reports module is coming soon.');
+                },
               ),
 
               const SizedBox(height: 12),
@@ -221,8 +278,9 @@ class HomeScreen extends StatelessWidget {
                 icon: Icons.person_outline_rounded,
                 title: 'My Profile',
                 subtitle: 'Manage your account',
-                onTap: () =>
-                    _showMessage(context, 'Profile module is coming soon.'),
+                onTap: () {
+                  _showMessage(context, 'Profile module is coming soon.');
+                },
               ),
 
               const SizedBox(height: 28),
