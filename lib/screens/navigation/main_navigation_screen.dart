@@ -18,7 +18,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
 
   late final List<Widget> _screens = [
-    const HomeScreen(),
+    HomeScreen(onNavigate: _onItemSelected),
     const MapScreen(),
     const CreateReportScreen(),
     const HistoryScreen(),
@@ -37,9 +37,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF7),
-
       body: IndexedStack(index: _selectedIndex, children: _screens),
-
       bottomNavigationBar: BottomNavBar(
         selectedIndex: _selectedIndex,
         onItemSelected: _onItemSelected,
