@@ -2,9 +2,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/auth/auth_service.dart';
-import '../home/home_screen.dart';
-import 'signup_screen.dart';
+import '../navigation/main_navigation_screen.dart';
 import 'forgot_password_screen.dart';
+import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
         (route) => false,
       );
     } on FirebaseAuthException catch (e) {
@@ -133,7 +133,6 @@ class _LoginScreenState extends State<LoginScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: 20),
-
                 const Text(
                   'Welcome Back!',
                   style: TextStyle(
@@ -142,16 +141,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Color(0xFF253D2C),
                   ),
                 ),
-
                 const SizedBox(height: 10),
-
                 const Text(
                   'Sign in to continue making roads safer.',
                   style: TextStyle(fontSize: 15, color: Color(0xFF718078)),
                 ),
-
                 const SizedBox(height: 40),
-
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -172,9 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-
                 const SizedBox(height: 20),
-
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -202,7 +195,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     return null;
                   },
                 ),
-
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -220,9 +212,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-
                 const SizedBox(height: 18),
-
                 SizedBox(
                   width: double.infinity,
                   height: 54,
@@ -246,9 +236,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                   ),
                 ),
-
                 const SizedBox(height: 25),
-
                 Center(
                   child: TextButton(
                     onPressed: () {
