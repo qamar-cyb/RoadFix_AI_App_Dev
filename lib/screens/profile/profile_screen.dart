@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
 import '../../services/auth/auth_service.dart';
+import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -43,7 +44,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     try {
       await _authService.logout();
-      // AuthGate should automatically show the login screen.
     } catch (e) {
       if (!mounted) return;
 
@@ -52,6 +52,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       setState(() => _isLoggingOut = false);
     }
+  }
+
+  Future<void> _openEditProfile() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _showComingSoon(String label) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$label screen will be connected in the next UI step.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -149,13 +168,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Icons.person_outline,
             'Personal Information',
             'Manage your account details',
+            onTap: _openEditProfile,
           ),
           _profileTile(
-            Icons.notifications_none,
-            'Notifications',
-            'Notification preferences',
+            Icons.settings_outlined,
+            'App Settings',
+            'Theme, notifications, language & security',
+            onTap: () => _showComingSoon('Settings'),
           ),
-          _profileTile(Icons.help_outline, 'Help & Support', 'Get assistance'),
+          _profileTile(
+            Icons.help_outline,
+            'Help & Support',
+            'FAQs, contact support & about app',
+            onTap: () => _showComingSoon('Help & Support'),
+          ),
           const SizedBox(height: 25),
           SizedBox(
             height: 54,
@@ -183,7 +209,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _profileTile(IconData icon, String title, String subtitle) {
+  Widget _profileTile(
+    IconData icon,
+    String title,
+    String subtitle, {
+    required VoidCallback onTap,
+  }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
@@ -192,6 +223,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         border: Border.all(color: const Color(0xFFE3EAE5)),
       ),
       child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: Icon(icon, color: const Color(0xFF2E6F40)),
         title: Text(
           title,
