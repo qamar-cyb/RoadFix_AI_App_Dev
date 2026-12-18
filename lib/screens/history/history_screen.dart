@@ -1,61 +1,293 @@
 import 'package:flutter/material.dart';
 
-class HistoryScreen extends StatelessWidget {
+import '../../core/theme/app_colors.dart';
+import '../../models/report_model.dart';
+import 'report_detail_screen.dart';
+
+class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
   @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  String _selectedFilter = 'All';
+
+  final List<String> _filters = const [
+    'All',
+    'Pending',
+    'Verified',
+    'Under Repair',
+    'Resolved',
+  ];
+
+  final List<ReportModel> _previewReports = [
+    ReportModel(
+      id: 'preview_1',
+      userId: 'current_user',
+      userName: 'Citizen',
+      imageUrl: '',
+      hazardType: 'Pothole',
+      severity: 'High',
+      description:
+          'AI Detected: Deep Pothole (92% confidence) near Murree Road.',
+      latitude: 33.6007,
+      longitude: 73.0679,
+      address: 'Murree Road, Rawalpindi',
+      status: 'Verified',
+      adminRemarks: 'Inspection team assigned for patch work.',
+      aiDetectedClass: 'Pothole',
+      aiConfidence: 0.92,
+      createdAt: DateTime.now().subtract(const Duration(hours: 5)),
+      updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
+    ),
+    ReportModel(
+      id: 'preview_2',
+      userId: 'current_user',
+      userName: 'Citizen',
+      imageUrl: '',
+      hazardType: 'Crack',
+      severity: 'Medium',
+      description:
+          'AI Detected: Surface Crack (85% confidence) across main lane.',
+      latitude: 33.5914,
+      longitude: 73.0531,
+      address: 'Saddar, Rawalpindi',
+      status: 'Pending',
+      aiDetectedClass: 'Crack',
+      aiConfidence: 0.85,
+      createdAt: DateTime.now().subtract(const Duration(days: 1)),
+      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+    ),
+  ];
+
+  Color _severityColor(String severity) {
+    switch (severity) {
+      case 'High':
+        return AppColors.danger;
+      case 'Medium':
+        return AppColors.warning;
+      default:
+        return AppColors.primary;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final filtered = _selectedFilter == 'All'
+        ? _previewReports
+        : _previewReports.where((r) => r.status == _selectedFilter).toList();
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF7),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           'My Reports',
           style: TextStyle(
-            color: Color(0xFF253D2C),
+            color: AppColors.textPrimary,
             fontWeight: FontWeight.bold,
           ),
         ),
-        backgroundColor: const Color(0xFFF7FAF7),
+        backgroundColor: AppColors.background,
         elevation: 0,
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+      body: Column(
+        children: [
+          SizedBox(
+            height: 46,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              itemCount: _filters.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final filter = _filters[index];
+                final isSelected = _selectedFilter == filter;
+                return ChoiceChip(
+                  label: Text(filter),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _selectedFilter = filter),
+                  selectedColor: AppColors.primary,
+                  backgroundColor: Colors.white,
+                  labelStyle: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: isSelected ? AppColors.primary : AppColors.border,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: filtered.isEmpty
+                ? _buildEmptyState()
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 12),
+                    itemBuilder: (context, index) {
+                      final report = filtered[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildReportCard(context, report),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReportCard(BuildContext context, ReportModel report) {
+    final sevColor = _severityColor(report.severity);
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ReportDetailScreen(report: report),
+            ),
+          );
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
             children: [
               Container(
-                height: 90,
-                width: 90,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF1EB),
-                  borderRadius: BorderRadius.circular(28),
+                  color: sevColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(
-                  Icons.assignment_outlined,
-                  size: 45,
-                  color: Color(0xFF2E6F40),
+                child: Icon(Icons.report_problem_outlined, color: sevColor),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            report.hazardType,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF5ED),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            report.status,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      report.description,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Priority: ${report.severity} • '
+                      '${report.address ?? '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}'}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: sevColor,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'Your reports will appear here',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF253D2C),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Track submitted hazards and monitor their '
-                'verification and repair status.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF718078), height: 1.5),
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textSecondary,
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 82,
+              width: 82,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF1EB),
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: const Icon(
+                Icons.assignment_outlined,
+                size: 40,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No $_selectedFilter reports',
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Reports matching this status filter will appear here.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
+          ],
         ),
       ),
     );
