@@ -10,6 +10,17 @@ class LocalStorageService {
   static const String _statusUpdatesKey = 'status_updates_enabled';
   static const String _nearbyHazardsKey = 'nearby_hazards_enabled';
   static const String _languageKey = 'app_language';
+  static const String _onboardingKey = 'has_seen_onboarding';
+
+  Future<bool> getHasSeenOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_onboardingKey) ?? false;
+  }
+
+  Future<void> saveHasSeenOnboarding(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_onboardingKey, value);
+  }
 
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
