@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/auth/auth_service.dart';
+import '../help/help_support_screen.dart';
+import '../settings/settings_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -62,15 +64,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) {
       setState(() {});
     }
-  }
-
-  void _showComingSoon(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label screen will be connected in the next UI step.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
   }
 
   @override
@@ -173,14 +166,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _profileTile(
             Icons.settings_outlined,
             'App Settings',
-            'Theme, notifications, language & security',
-            onTap: () => _showComingSoon('Settings'),
+            'Theme, notifications, language & password',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
           ),
           _profileTile(
             Icons.help_outline,
             'Help & Support',
-            'FAQs, contact support & about app',
-            onTap: () => _showComingSoon('Help & Support'),
+            'FAQs, support & about app',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+            ),
           ),
           const SizedBox(height: 25),
           SizedBox(
