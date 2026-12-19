@@ -24,7 +24,7 @@ class LocalStorageService {
 
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_themeKey) ?? 'system';
+    return prefs.getString(_themeKey) ?? 'light';
   }
 
   Future<void> saveThemeMode(String value) async {
