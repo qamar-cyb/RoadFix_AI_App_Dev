@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_strings.dart';
+import '../../providers/settings_provider.dart';
 import '../about/about_screen.dart';
 import 'contact_support_screen.dart';
 import 'faq_screen.dart';
@@ -10,24 +13,33 @@ class HelpSupportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().language;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'Help & Support',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          AppStrings.tr(lang, 'help_support'),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: textPrimary,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           _tile(
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             icon: Icons.quiz_outlined,
             title: 'FAQs',
             subtitle: 'Common questions about AI reporting & tracking',
@@ -37,6 +49,9 @@ class HelpSupportScreen extends StatelessWidget {
             ),
           ),
           _tile(
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             icon: Icons.support_agent_rounded,
             title: 'Contact Support',
             subtitle: 'Send a message or report an app issue',
@@ -46,6 +61,9 @@ class HelpSupportScreen extends StatelessWidget {
             ),
           ),
           _tile(
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             icon: Icons.info_outline_rounded,
             title: 'About RoadFix AI',
             subtitle: 'App version, mission & system overview',
@@ -60,6 +78,9 @@ class HelpSupportScreen extends StatelessWidget {
   }
 
   Widget _tile({
+    required Color cardBg,
+    required Color borderColor,
+    required Color textPrimary,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -68,9 +89,9 @@ class HelpSupportScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: ListTile(
         onTap: onTap,
@@ -78,10 +99,7 @@ class HelpSupportScreen extends StatelessWidget {
         leading: Icon(icon, color: AppColors.primary),
         title: Text(
           title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary),
         ),
         subtitle: Text(subtitle),
         trailing: const Icon(
