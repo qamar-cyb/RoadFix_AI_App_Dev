@@ -4,9 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_strings.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/ai/ai_api_service.dart';
 import '../../services/firebase/report_service.dart';
 import '../../services/location/location_service.dart';
@@ -77,7 +80,6 @@ class _CreateReportScreenState extends State<CreateReportScreen>
   Future<void> _pickImage(ImageSource source) async {
     final isCamera = source == ImageSource.camera;
 
-    // Agar Camera par click hua to background mein foran live GPS fetch shuru kar dein
     if (isCamera) {
       setState(() {
         _isGallerySource = false;
@@ -110,10 +112,8 @@ class _CreateReportScreenState extends State<CreateReportScreen>
         }
       });
 
-      // AI analysis chalayein
       await _runAiAutoFill(file);
 
-      // Agar Gallery se photo li hai to location search/map sheet khol dein
       if (!isCamera && mounted && _latitude == null) {
         await _openLocationSearchPicker();
       }
@@ -173,12 +173,13 @@ class _CreateReportScreenState extends State<CreateReportScreen>
 
         _aiBannerMessage = result.detected
             ? 'AI Auto-Filled: ${result.hazardType} (${(result.confidence * 100).toStringAsFixed(1)}%) • ${result.severity} Priority'
-            : 'Photo uploaded. AI model pending—fields aap khud adjust kar sakte hain.';
+            : 'Photo uploaded. Please select hazard category & priority below.';
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _aiBannerMessage = 'Backend server offline hai—aap details khud fill karke bhi submit kar sakte hain.';
+        _aiBannerMessage =
+            'AI/Upload note: ${e.toString().replaceFirst('Exception: ', '')}';
       });
     } finally {
       if (mounted) {
@@ -345,17 +346,25 @@ class _CreateReportScreenState extends State<CreateReportScreen>
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().language;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'Report a Hazard',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          AppStrings.tr(lang, 'report_hazard'),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         actions: [
           IconButton(
@@ -373,20 +382,20 @@ class _CreateReportScreenState extends State<CreateReportScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Make your roads safer.',
+                Text(
+                  AppStrings.tr(lang, 'make_roads_safer'),
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                     letterSpacing: -0.4,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Camera se live GPS khud fetch hoga, aur Gallery se aap location search kar sakte hain.',
+                Text(
+                  AppStrings.tr(lang, 'report_page_sub'),
                   style: TextStyle(
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                     fontSize: 13,
                     height: 1.4,
                   ),
@@ -488,33 +497,32 @@ class _CreateReportScreenState extends State<CreateReportScreen>
                       setState(() => _selectedSeverity = val),
                 ),
                 const SizedBox(height: 22),
-                const Text(
-                  'Description',
+                Text(
+                  AppStrings.tr(lang, 'description'),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 3,
+                  style: TextStyle(color: textPrimary),
                   decoration: InputDecoration(
-                    hintText: 'AI auto-fill karega ya aap khud road damage likh sakte hain...',
-                    hintStyle: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
+                    hintText: AppStrings.tr(lang, 'description_hint'),
+                    alignLabelWithHint: true,
+                    hintStyle: TextStyle(fontSize: 13, color: textSecondary),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: cardBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: borderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppColors.border),
+                      borderSide: BorderSide(color: borderColor),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -551,8 +559,8 @@ class _CreateReportScreenState extends State<CreateReportScreen>
                         : const Icon(Icons.send_rounded, size: 20),
                     label: Text(
                       _isSubmitting
-                          ? 'Submitting Report...'
-                          : 'Submit Hazard Report',
+                          ? AppStrings.tr(lang, 'submitting_report')
+                          : AppStrings.tr(lang, 'submit_report'),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
