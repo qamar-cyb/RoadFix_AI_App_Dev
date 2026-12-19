@@ -44,29 +44,32 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
   @override
   Widget build(BuildContext context) {
     final email = FirebaseAuth.instance.currentUser?.email ?? '';
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Contact Support',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: textPrimary,
         elevation: 0,
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
           children: [
             TextFormField(
               initialValue: email,
               readOnly: true,
+              style: TextStyle(color: textPrimary),
               decoration: const InputDecoration(
                 labelText: 'Your Email',
                 prefixIcon: Icon(Icons.email_outlined),
@@ -75,6 +78,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _subjectController,
+              style: TextStyle(color: textPrimary),
               decoration: const InputDecoration(
                 labelText: 'Subject',
                 hintText: 'e.g., Report status inquiry or app issue',
@@ -87,6 +91,7 @@ class _ContactSupportScreenState extends State<ContactSupportScreen> {
             TextFormField(
               controller: _messageController,
               maxLines: 4,
+              style: TextStyle(color: textPrimary),
               decoration: const InputDecoration(
                 labelText: 'Message',
                 hintText: 'Describe how we can help you...',
