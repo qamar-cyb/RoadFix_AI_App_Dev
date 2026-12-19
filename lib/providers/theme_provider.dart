@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/storage/local_storage_service.dart';
 
 class ThemeProvider extends ChangeNotifier {
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _themeMode = ThemeMode.light;
   bool _isLoaded = false;
 
   ThemeMode get themeMode => _themeMode;
@@ -13,14 +13,14 @@ class ThemeProvider extends ChangeNotifier {
     final savedMode = await LocalStorageService.instance.getThemeMode();
 
     switch (savedMode) {
-      case 'light':
-        _themeMode = ThemeMode.light;
-        break;
       case 'dark':
         _themeMode = ThemeMode.dark;
         break;
-      default:
+      case 'system':
         _themeMode = ThemeMode.system;
+        break;
+      default:
+        _themeMode = ThemeMode.light;
     }
 
     _isLoaded = true;
