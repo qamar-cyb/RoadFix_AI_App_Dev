@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -215,13 +217,16 @@ class _MapScreenState extends State<MapScreen> {
             builder: (context, snapshot) {
               final reports = snapshot.data ?? <ReportModel>[];
 
+              // Track duplicate coordinates so overlapping pins spread cleanly
+              final Map<String, int> coordCounts = {};
+
               return Stack(
                 children: [
                   FlutterMap(
                     mapController: _mapController,
                     options: MapOptions(
                       initialCenter: _center,
-                      initialZoom: 14.0,
+                      initialZoom: 15.0,
                     ),
                     children: [
                       TileLayer(
@@ -251,8 +256,23 @@ class _MapScreenState extends State<MapScreen> {
                             ),
                           ...reports.map((report) {
                             final color = _markerColor(report.severity);
+                            final key =
+                                '${report.latitude.toStringAsFixed(4)}_${report.longitude.toStringAsFixed(4)}';
+                            final dupIndex = coordCounts[key] ?? 0;
+                            coordCounts[key] = dupIndex + 1;
+
+                            double displayLat = report.latitude;
+                            double displayLng = report.longitude;
+
+                            if (dupIndex > 0) {
+                              final angle = dupIndex * (math.pi / 2.5);
+                              const radius = 0.00022;
+                              displayLat += radius * math.cos(angle);
+                              displayLng += radius * math.sin(angle);
+                            }
+
                             return Marker(
-                              point: LatLng(report.latitude, report.longitude),
+                              point: LatLng(displayLat, displayLng),
                               width: 48,
                               height: 48,
                               child: GestureDetector(
@@ -263,7 +283,7 @@ class _MapScreenState extends State<MapScreen> {
                                     shape: BoxShape.circle,
                                     boxShadow: [
                                       BoxShadow(
-                                        color: color.withValues(alpha: 0.4),
+                                        color: color.withValues(alpha: 0.45),
                                         blurRadius: 8,
                                       ),
                                     ],
