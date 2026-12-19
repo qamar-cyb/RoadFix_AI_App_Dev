@@ -122,10 +122,11 @@ class _CreateReportScreenState extends State<CreateReportScreen>
             ? 'AI Auto-Filled: ${result.hazardType} (${(result.confidence * 100).toStringAsFixed(1)}%) • ${result.severity} Priority'
             : 'Photo uploaded. AI model pending—fields aap khud adjust kar sakte hain.';
       });
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
-        _aiBannerMessage = 'Backend server offline hai—aap details khud fill karke bhi submit kar sakte hain.';
+        _aiBannerMessage =
+            'AI/Upload error: ${e.toString().replaceFirst('Exception: ', '')}';
       });
     } finally {
       if (mounted) {

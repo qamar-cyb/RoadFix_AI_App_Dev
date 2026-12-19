@@ -5,7 +5,7 @@ class AppConstants {
   static const String appTagline = 'Building Safer Roads, Together';
   static const String appVersion = '1.0.0';
 
-  static const String backendBaseUrl = 'http://192.168.1.15:8000';
+  static const String backendBaseUrl = 'http://127.0.0.1:8000';
 
   static const String usersCollection = 'users';
   static const String reportsCollection = 'reports';
