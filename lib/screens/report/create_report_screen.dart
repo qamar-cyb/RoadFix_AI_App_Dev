@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
@@ -12,6 +13,7 @@ import '../../services/location/location_service.dart';
 import 'widgets/hazard_type_selector.dart';
 import 'widgets/image_picker_card.dart';
 import 'widgets/location_card.dart';
+import 'widgets/location_picker_sheet.dart';
 
 class CreateReportScreen extends StatefulWidget {
   const CreateReportScreen({super.key});
@@ -36,8 +38,11 @@ class _CreateReportScreenState extends State<CreateReportScreen>
   bool _isAnalyzingAi = false;
   String? _aiBannerMessage;
 
-  Position? _currentPosition;
+  double? _latitude;
+  double? _longitude;
+  String? _address;
   bool _isFetchingLocation = false;
+  bool _isGallerySource = false;
   String? _locationError;
   String? _locationActionLabel;
   VoidCallback? _locationActionCallback;
@@ -50,13 +55,14 @@ class _CreateReportScreenState extends State<CreateReportScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _fetchLocation();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Jab user Phone Settings se GPS ON karke wapis app mein aaye to khud fetch kare
-    if (state == AppLifecycleState.resumed && _currentPosition == null) {
+    if (state == AppLifecycleState.resumed &&
+        !_isGallerySource &&
+        _selectedImage != null &&
+        _latitude == null) {
       _fetchLocation();
     }
   }
@@ -69,6 +75,16 @@ class _CreateReportScreenState extends State<CreateReportScreen>
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    final isCamera = source == ImageSource.camera;
+
+    // Agar Camera par click hua to background mein foran live GPS fetch shuru kar dein
+    if (isCamera) {
+      setState(() {
+        _isGallerySource = false;
+      });
+      _fetchLocation();
+    }
+
     try {
       final picked = await _imagePicker.pickImage(
         source: source,
@@ -85,14 +101,51 @@ class _CreateReportScreenState extends State<CreateReportScreen>
         _aiDetectedClass = null;
         _aiConfidence = null;
         _aiBannerMessage = null;
+        if (!isCamera) {
+          _isGallerySource = true;
+          _latitude = null;
+          _longitude = null;
+          _address = null;
+          _locationError = null;
+        }
       });
 
+      // AI analysis chalayein
       await _runAiAutoFill(file);
+
+      // Agar Gallery se photo li hai to location search/map sheet khol dein
+      if (!isCamera && mounted && _latitude == null) {
+        await _openLocationSearchPicker();
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Photo select nahi ho saki: $e')));
+    }
+  }
+
+  Future<void> _openLocationSearchPicker() async {
+    final initial = (_latitude != null && _longitude != null)
+        ? LatLng(_latitude!, _longitude!)
+        : const LatLng(33.6007, 73.0679);
+
+    final picked = await showModalBottomSheet<PickedLocationResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LocationPickerSheet(initialCenter: initial),
+    );
+
+    if (picked != null && mounted) {
+      setState(() {
+        _latitude = picked.latitude;
+        _longitude = picked.longitude;
+        _address = picked.address;
+        _locationError = null;
+        _locationActionLabel = null;
+        _locationActionCallback = null;
+      });
     }
   }
 
@@ -122,11 +175,10 @@ class _CreateReportScreenState extends State<CreateReportScreen>
             ? 'AI Auto-Filled: ${result.hazardType} (${(result.confidence * 100).toStringAsFixed(1)}%) • ${result.severity} Priority'
             : 'Photo uploaded. AI model pending—fields aap khud adjust kar sakte hain.';
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
-        _aiBannerMessage =
-            'AI/Upload error: ${e.toString().replaceFirst('Exception: ', '')}';
+        _aiBannerMessage = 'Backend server offline hai—aap details khud fill karke bhi submit kar sakte hain.';
       });
     } finally {
       if (mounted) {
@@ -147,7 +199,9 @@ class _CreateReportScreenState extends State<CreateReportScreen>
       final pos = await _locationService.getCurrentLocation();
       if (!mounted) return;
       setState(() {
-        _currentPosition = pos;
+        _latitude = pos.latitude;
+        _longitude = pos.longitude;
+        _address = null;
       });
     } on LocationDisabledException catch (e) {
       if (!mounted) return;
@@ -198,10 +252,16 @@ class _CreateReportScreenState extends State<CreateReportScreen>
       _aiDetectedClass = null;
       _aiConfidence = null;
       _aiBannerMessage = null;
+      _latitude = null;
+      _longitude = null;
+      _address = null;
+      _isGallerySource = false;
+      _locationError = null;
+      _locationActionLabel = null;
+      _locationActionCallback = null;
       _selectedHazardType = AppConstants.hazardTypes.first;
       _selectedSeverity = AppConstants.severityLevels[1];
     });
-    _fetchLocation();
   }
 
   Future<void> _submitReport() async {
@@ -215,10 +275,10 @@ class _CreateReportScreenState extends State<CreateReportScreen>
       return;
     }
 
-    if (_currentPosition == null) {
+    if (_latitude == null || _longitude == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('GPS location zaroori hai. Pehle GPS ON karein.'),
+          content: Text('Please select or fetch hazard GPS location first.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -248,8 +308,9 @@ class _CreateReportScreenState extends State<CreateReportScreen>
         hazardType: _selectedHazardType,
         severity: _selectedSeverity,
         description: _descriptionController.text,
-        latitude: _currentPosition!.latitude,
-        longitude: _currentPosition!.longitude,
+        latitude: _latitude!,
+        longitude: _longitude!,
+        address: _address,
         aiDetectedClass: _aiDetectedClass,
         aiConfidence: _aiConfidence,
       );
@@ -323,7 +384,7 @@ class _CreateReportScreenState extends State<CreateReportScreen>
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Photo dalein—AI model khud hazard details aur priority auto-fill karega.',
+                  'Camera se live GPS khud fetch hoga, aur Gallery se aap location search kar sakte hain.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -406,12 +467,16 @@ class _CreateReportScreenState extends State<CreateReportScreen>
                 ],
                 const SizedBox(height: 18),
                 LocationCard(
-                  position: _currentPosition,
+                  latitude: _latitude,
+                  longitude: _longitude,
+                  address: _address,
                   isLoading: _isFetchingLocation,
+                  isManualRequired: _isGallerySource,
                   errorMessage: _locationError,
                   actionLabel: _locationActionLabel,
                   onActionPressed: _locationActionCallback,
-                  onRefresh: _fetchLocation,
+                  onSearchLocation: _openLocationSearchPicker,
+                  onUseCurrentGps: _fetchLocation,
                 ),
                 const SizedBox(height: 22),
                 HazardTypeSelector(
