@@ -17,6 +17,7 @@ class BottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lang = context.watch<SettingsProvider>().language;
+    final isUrdu = lang == 'Urdu';
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final primary = theme.colorScheme.primary;
@@ -35,7 +36,7 @@ class BottomNavBar extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
@@ -64,7 +65,7 @@ class BottomNavBar extends StatelessWidget {
                   children: [
                     Container(
                       width: 48,
-                      height: 42,
+                      height: 40,
                       decoration: BoxDecoration(
                         color: primary,
                         borderRadius: BorderRadius.circular(15),
@@ -79,14 +80,15 @@ class BottomNavBar extends StatelessWidget {
                       child: Icon(
                         Icons.add_rounded,
                         color: isDark ? const Color(0xFF102016) : Colors.white,
-                        size: 29,
+                        size: 28,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       item.label,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: isUrdu ? 11 : 10,
+                        height: 1.35,
                         fontWeight: FontWeight.w700,
                         color: primary,
                       ),
@@ -113,7 +115,8 @@ class BottomNavBar extends StatelessWidget {
                   Text(
                     item.label,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: isUrdu ? 11 : 10,
+                      height: 1.35,
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
