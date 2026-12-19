@@ -1,7 +1,11 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_strings.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/auth/auth_service.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -13,13 +17,11 @@ class HomeScreen extends StatelessWidget {
     onNavigate?.call(index);
   }
 
-  String _getFirstName() {
-    final name = AuthService().currentUser?.displayName?.trim();
-
+  String _extractFirstName(User? user) {
+    final name = user?.displayName?.trim();
     if (name == null || name.isEmpty) {
       return 'Citizen';
     }
-
     return name.split(' ').first;
   }
 
@@ -34,61 +36,156 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final firstName = _getFirstName();
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _buildHeader(context),
-                  const SizedBox(height: 28),
-
-                  _buildWelcome(firstName),
-                  const SizedBox(height: 22),
-
-                  _buildHeroCard(context),
-                  const SizedBox(height: 30),
-
-                  _buildSectionHeader(
-                    title: 'Explore Hazards',
-                    subtitle: 'Know what to look for on the road',
-                  ),
-                  const SizedBox(height: 15),
-
-                  _buildHazardCategories(),
-                  const SizedBox(height: 30),
-
-                  _buildSectionHeader(
-                    title: 'Quick Access',
-                    subtitle: 'Your RoadFix AI shortcuts',
-                  ),
-                  const SizedBox(height: 15),
-
-                  _buildQuickAccess(context),
-                  const SizedBox(height: 30),
-
-                  _buildRecentReports(context),
-                  const SizedBox(height: 24),
-
-                  _buildFooter(),
-                ]),
-              ),
+  void _showLanguagePicker(BuildContext context, SettingsProvider settings) {
+    final theme = Theme.of(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: theme.colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Select App Language / زبان منتخب کریں',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 12),
+            for (final lang in ['English', 'Urdu'])
+              ListTile(
+                leading: const Icon(
+                  Icons.language_rounded,
+                  color: AppColors.primary,
+                ),
+                title: Text(lang == 'Urdu' ? 'Urdu (اردو)' : 'English'),
+                trailing: settings.language == lang
+                    ? const Icon(Icons.check_rounded, color: AppColors.primary)
+                    : null,
+                onTap: () {
+                  settings.setLanguage(lang);
+                  Navigator.pop(ctx);
+                },
+              ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHeader(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    final settingsProvider = context.watch<SettingsProvider>();
+    final lang = settingsProvider.language;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
+
+    return StreamBuilder<User?>(
+      stream: AuthService().userChanges,
+      initialData: AuthService().currentUser,
+      builder: (context, snapshot) {
+        final firstName = _extractFirstName(snapshot.data);
+
+        return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          body: SafeArea(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      _buildHeader(
+                        context,
+                        settingsProvider,
+                        cardBg,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      const SizedBox(height: 28),
+                      _buildWelcome(
+                        firstName,
+                        lang,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      const SizedBox(height: 22),
+                      _buildHeroCard(context, lang),
+                      const SizedBox(height: 30),
+                      _buildSectionHeader(
+                        title: AppStrings.tr(lang, 'explore_hazards'),
+                        subtitle: 'Know what to look for on the road',
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                      ),
+                      const SizedBox(height: 15),
+                      _buildHazardCategories(
+                        cardBg,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      const SizedBox(height: 30),
+                      _buildSectionHeader(
+                        title: AppStrings.tr(lang, 'quick_access'),
+                        subtitle: 'Your RoadFix AI shortcuts',
+                        textPrimary: textPrimary,
+                        textSecondary: textSecondary,
+                      ),
+                      const SizedBox(height: 15),
+                      _buildQuickAccess(
+                        context,
+                        lang,
+                        cardBg,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      const SizedBox(height: 30),
+                      _buildRecentReports(
+                        context,
+                        lang,
+                        cardBg,
+                        borderColor,
+                        textPrimary,
+                        textSecondary,
+                      ),
+                      const SizedBox(height: 24),
+                      _buildFooter(textSecondary),
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    SettingsProvider settings,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
+    final isUrdu = settings.language == 'Urdu';
+
     return Row(
       children: [
         Container(
@@ -105,84 +202,114 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 AppConstants.appName,
                 style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
-                  color: AppColors.textPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 AppConstants.appTagline,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 10, color: textSecondary),
               ),
             ],
           ),
         ),
-        _headerIconButton(
-          icon: Icons.notifications_none_rounded,
-          onTap: () => _showComingSoon(context, 'Notifications'),
+        // Language Button (Syncs across whole app & Settings)
+        Material(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => _showLanguagePicker(context, settings),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.language_rounded,
+                    color: AppColors.primary,
+                    size: 19,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    isUrdu ? 'اردو' : 'EN',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        // Notifications Button
+        Material(
+          color: cardBg,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => _showComingSoon(context, 'Notifications'),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: borderColor),
+              ),
+              child: Icon(
+                Icons.notifications_none_rounded,
+                color: textPrimary,
+                size: 23,
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 
-  Widget _headerIconButton({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Icon(icon, color: AppColors.textPrimary, size: 23),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWelcome(String firstName) {
+  Widget _buildWelcome(
+    String firstName,
+    String lang,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Hello, $firstName 👋',
-          style: const TextStyle(
+          '${AppStrings.tr(lang, 'hello')}, $firstName 👋',
+          style: TextStyle(
             fontSize: 27,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.8,
-            color: AppColors.textPrimary,
+            color: textPrimary,
           ),
         ),
         const SizedBox(height: 7),
-        const Text(
-          'Let’s make our roads safer together.',
-          style: TextStyle(
-            fontSize: 14,
-            color: AppColors.textSecondary,
-            height: 1.4,
-          ),
+        Text(
+          AppStrings.tr(lang, 'tagline_sub'),
+          style: TextStyle(fontSize: 14, color: textSecondary, height: 1.4),
         ),
       ],
     );
   }
 
-  Widget _buildHeroCard(BuildContext context) {
+  Widget _buildHeroCard(BuildContext context, String lang) {
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
@@ -215,21 +342,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            right: 24,
-            bottom: -58,
-            child: Container(
-              width: 145,
-              height: 145,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  width: 22,
-                ),
-              ),
-            ),
-          ),
           Padding(
             padding: const EdgeInsets.all(23),
             child: Column(
@@ -243,9 +355,6 @@ class HomeScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.13),
                     borderRadius: BorderRadius.circular(30),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.16),
-                    ),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -269,9 +378,9 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
-                  'Spotted a road hazard?',
-                  style: TextStyle(
+                Text(
+                  AppStrings.tr(lang, 'spotted_hazard'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 23,
                     fontWeight: FontWeight.w800,
@@ -281,9 +390,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 9),
                 const Text(
-                  'Your report can help make streets safer '
-                  'for everyone. Capture it and let your '
-                  'community know.',
+                  'Your report can help make streets safer for everyone. Capture it and let your community know.',
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 12,
@@ -304,20 +411,20 @@ class HomeScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add_a_photo_rounded, size: 18),
-                        SizedBox(width: 9),
+                        const Icon(Icons.add_a_photo_rounded, size: 18),
+                        const SizedBox(width: 9),
                         Text(
-                          'Report a Hazard',
-                          style: TextStyle(
+                          AppStrings.tr(lang, 'report_hazard'),
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, size: 17),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.arrow_forward_rounded, size: 17),
                       ],
                     ),
                   ),
@@ -333,29 +440,33 @@ class HomeScreen extends StatelessWidget {
   Widget _buildSectionHeader({
     required String title,
     required String subtitle,
+    required Color textPrimary,
+    required Color textSecondary,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+            color: textPrimary,
             letterSpacing: -0.3,
           ),
         ),
         const SizedBox(height: 5),
-        Text(
-          subtitle,
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-        ),
+        Text(subtitle, style: TextStyle(fontSize: 12, color: textSecondary)),
       ],
     );
   }
 
-  Widget _buildHazardCategories() {
+  Widget _buildHazardCategories(
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     final categories = [
       _HazardCategory(
         title: 'Potholes',
@@ -379,7 +490,6 @@ class HomeScreen extends StatelessWidget {
         background: const Color(0xFFEAF5ED),
       ),
     ];
-
     return Row(
       children: categories.map((category) {
         return Expanded(
@@ -389,9 +499,9 @@ class HomeScreen extends StatelessWidget {
             ),
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 15),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
@@ -407,8 +517,8 @@ class HomeScreen extends StatelessWidget {
                 const SizedBox(height: 11),
                 Text(
                   category.title,
-                  style: const TextStyle(
-                    color: AppColors.textPrimary,
+                  style: TextStyle(
+                    color: textPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -417,10 +527,7 @@ class HomeScreen extends StatelessWidget {
                 Text(
                   category.subtitle,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 9,
-                  ),
+                  style: TextStyle(color: textSecondary, fontSize: 9),
                 ),
               ],
             ),
@@ -430,12 +537,23 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildQuickAccess(BuildContext context) {
+  Widget _buildQuickAccess(
+    BuildContext context,
+    String lang,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     return Column(
       children: [
         _quickAccessTile(
+          cardBg: cardBg,
+          borderColor: borderColor,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
           icon: Icons.map_outlined,
-          title: 'Explore Hazard Map',
+          title: AppStrings.tr(lang, 'explore_map'),
           subtitle: 'Discover road issues around you',
           iconColor: const Color(0xFF3478C8),
           iconBackground: const Color(0xFFEDF4FF),
@@ -443,8 +561,12 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 11),
         _quickAccessTile(
+          cardBg: cardBg,
+          borderColor: borderColor,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
           icon: Icons.assignment_outlined,
-          title: 'My Reports',
+          title: AppStrings.tr(lang, 'my_reports'),
           subtitle: 'View and track your submissions',
           iconColor: AppColors.primary,
           iconBackground: const Color(0xFFEAF5ED),
@@ -452,8 +574,12 @@ class HomeScreen extends StatelessWidget {
         ),
         const SizedBox(height: 11),
         _quickAccessTile(
+          cardBg: cardBg,
+          borderColor: borderColor,
+          textPrimary: textPrimary,
+          textSecondary: textSecondary,
           icon: Icons.person_outline_rounded,
-          title: 'My Profile',
+          title: AppStrings.tr(lang, 'my_profile'),
           subtitle: 'Account details and preferences',
           iconColor: const Color(0xFF8B62B5),
           iconBackground: const Color(0xFFF3EDFA),
@@ -464,6 +590,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _quickAccessTile({
+    required Color cardBg,
+    required Color borderColor,
+    required Color textPrimary,
+    required Color textSecondary,
     required IconData icon,
     required String title,
     required String subtitle,
@@ -472,7 +602,7 @@ class HomeScreen extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Material(
-      color: Colors.white,
+      color: cardBg,
       borderRadius: BorderRadius.circular(17),
       child: InkWell(
         onTap: onTap,
@@ -481,7 +611,7 @@ class HomeScreen extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             children: [
@@ -501,8 +631,8 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
-                        color: AppColors.textPrimary,
+                      style: TextStyle(
+                        color: textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
                       ),
@@ -510,18 +640,15 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 5),
                     Text(
                       subtitle,
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
+                      style: TextStyle(color: textSecondary, fontSize: 11),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_ios_rounded,
                 size: 15,
-                color: AppColors.textSecondary,
+                color: textSecondary,
               ),
             ],
           ),
@@ -530,25 +657,32 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRecentReports(BuildContext context) {
+  Widget _buildRecentReports(
+    BuildContext context,
+    String lang,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(19),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'Recent Reports',
+                  AppStrings.tr(lang, 'recent_reports'),
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                   ),
@@ -572,7 +706,7 @@ class HomeScreen extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 22),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: Theme.of(context).scaffoldBackgroundColor,
               borderRadius: BorderRadius.circular(15),
             ),
             child: Column(
@@ -591,22 +725,19 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Your reports will appear here',
                   style: TextStyle(
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 5),
-                const Text(
+                Text(
                   'Submit your first road hazard report to get started.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(color: textSecondary, fontSize: 11),
                 ),
                 const SizedBox(height: 13),
                 TextButton.icon(
@@ -625,22 +756,26 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFooter() {
-    return const Center(
+  Widget _buildFooter(Color textSecondary) {
+    return Center(
       child: Column(
         children: [
-          Icon(Icons.shield_rounded, color: AppColors.secondary, size: 20),
-          SizedBox(height: 7),
+          const Icon(
+            Icons.shield_rounded,
+            color: AppColors.secondary,
+            size: 20,
+          ),
+          const SizedBox(height: 7),
           Text(
             'Building Safer Roads, Together.',
             style: TextStyle(
-              color: AppColors.textSecondary,
+              color: textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
           ),
-          SizedBox(height: 5),
-          Text(
+          const SizedBox(height: 5),
+          const Text(
             'RoadFix AI  •  Version ${AppConstants.appVersion}',
             style: TextStyle(color: AppColors.disabled, fontSize: 10),
           ),
@@ -656,7 +791,6 @@ class _HazardCategory {
   final IconData icon;
   final Color color;
   final Color background;
-
   const _HazardCategory({
     required this.title,
     required this.subtitle,
