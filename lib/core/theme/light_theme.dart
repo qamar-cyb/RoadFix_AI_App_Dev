@@ -38,6 +38,9 @@ class LightTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surface,
+        labelStyle: const TextStyle(color: AppColors.textSecondary),
+        hintStyle: const TextStyle(color: AppColors.textSecondary),
+        prefixIconColor: AppColors.primary,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
