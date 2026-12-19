@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/report_model.dart';
+import '../../services/firebase/report_service.dart';
 import 'report_detail_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+  final ReportService _reportService = ReportService();
   String _selectedFilter = 'All';
 
   final List<String> _filters = const [
@@ -20,46 +22,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     'Verified',
     'Under Repair',
     'Resolved',
-  ];
-
-  final List<ReportModel> _previewReports = [
-    ReportModel(
-      id: 'preview_1',
-      userId: 'current_user',
-      userName: 'Citizen',
-      imageUrl: '',
-      hazardType: 'Pothole',
-      severity: 'High',
-      description:
-          'AI Detected: Deep Pothole (92% confidence) near Murree Road.',
-      latitude: 33.6007,
-      longitude: 73.0679,
-      address: 'Murree Road, Rawalpindi',
-      status: 'Verified',
-      adminRemarks: 'Inspection team assigned for patch work.',
-      aiDetectedClass: 'Pothole',
-      aiConfidence: 0.92,
-      createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    ReportModel(
-      id: 'preview_2',
-      userId: 'current_user',
-      userName: 'Citizen',
-      imageUrl: '',
-      hazardType: 'Crack',
-      severity: 'Medium',
-      description:
-          'AI Detected: Surface Crack (85% confidence) across main lane.',
-      latitude: 33.5914,
-      longitude: 73.0531,
-      address: 'Saddar, Rawalpindi',
-      status: 'Pending',
-      aiDetectedClass: 'Crack',
-      aiConfidence: 0.85,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
   ];
 
   Color _severityColor(String severity) {
@@ -75,10 +37,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filtered = _selectedFilter == 'All'
-        ? _previewReports
-        : _previewReports.where((r) => r.status == _selectedFilter).toList();
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -127,20 +85,49 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: filtered.isEmpty
-                ? _buildEmptyState()
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, index) {
-                      final report = filtered[index];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: _buildReportCard(context, report),
-                      );
-                    },
-                  ),
+            child: StreamBuilder<List<ReportModel>>(
+              stream: _reportService.streamMyReports(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(color: AppColors.primary),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Reports load nahi ho sakin: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: AppColors.danger),
+                      ),
+                    ),
+                  );
+                }
+
+                final allReports = snapshot.data ?? [];
+                final filtered = _selectedFilter == 'All'
+                    ? allReports
+                    : allReports
+                          .where((r) => r.status == _selectedFilter)
+                          .toList();
+
+                if (filtered.isEmpty) {
+                  return _buildEmptyState();
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    return _buildReportCard(context, filtered[index]);
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -171,14 +158,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
           ),
           child: Row(
             children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: 56,
+                  height: 56,
                   color: sevColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
+                  child: report.imageUrl.isNotEmpty
+                      ? Image.network(
+                          report.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Icon(
+                            Icons.report_problem_outlined,
+                            color: sevColor,
+                          ),
+                        )
+                      : Icon(Icons.report_problem_outlined, color: sevColor),
                 ),
-                child: Icon(Icons.report_problem_outlined, color: sevColor),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -230,7 +226,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const SizedBox(height: 6),
                     Text(
                       'Priority: ${report.severity} • '
-                      '${report.address ?? '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}'}',
+                      '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -274,7 +270,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No $_selectedFilter reports',
+              'No $_selectedFilter reports yet',
               style: const TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
@@ -283,7 +279,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Reports matching this status filter will appear here.',
+              'Jab aap report submit karenge to woh yahan live nazar aayegi.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             ),
