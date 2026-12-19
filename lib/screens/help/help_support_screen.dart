@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../about/about_screen.dart';
+import 'contact_support_screen.dart';
 import 'faq_screen.dart';
 
 class HelpSupportScreen extends StatelessWidget {
@@ -36,43 +37,21 @@ class HelpSupportScreen extends StatelessWidget {
             ),
           ),
           _tile(
+            icon: Icons.support_agent_rounded,
+            title: 'Contact Support',
+            subtitle: 'Send a message or report an app issue',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ContactSupportScreen()),
+            ),
+          ),
+          _tile(
             icon: Icons.info_outline_rounded,
             title: 'About RoadFix AI',
             subtitle: 'App version, mission & system overview',
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AboutScreen()),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Need Direct Assistance?',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'For technical issues or urgent municipal road hazard escalations, contact support@roadfixai.local.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
             ),
           ),
         ],
