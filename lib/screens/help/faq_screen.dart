@@ -26,18 +26,26 @@ class FaqScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'Frequently Asked Questions',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          'FAQs',
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: textPrimary,
         elevation: 0,
       ),
       body: ListView.separated(
@@ -48,9 +56,9 @@ class FaqScreen extends StatelessWidget {
           final item = _faqs[index];
           return Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
             child: ExpansionTile(
               shape: RoundedRectangleBorder(
@@ -58,20 +66,20 @@ class FaqScreen extends StatelessWidget {
               ),
               title: Text(
                 item['q']!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+                  color: textPrimary,
                 ),
               ),
               childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               children: [
                 Text(
                   item['a']!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.5,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                   ),
                 ),
               ],
