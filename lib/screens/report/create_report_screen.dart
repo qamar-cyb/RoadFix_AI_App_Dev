@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../services/ai/ai_api_service.dart';
+import '../../services/firebase/report_service.dart';
 import '../../services/location/location_service.dart';
 import 'widgets/hazard_type_selector.dart';
 import 'widgets/image_picker_card.dart';
@@ -23,8 +25,16 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   final _descriptionController = TextEditingController();
   final _imagePicker = ImagePicker();
   final _locationService = LocationService();
+  final _aiApiService = AiApiService();
+  final _reportService = ReportService();
 
   File? _selectedImage;
+  String? _uploadedImageUrl;
+  String? _aiDetectedClass;
+  double? _aiConfidence;
+  bool _isAnalyzingAi = false;
+  String? _aiBannerMessage;
+
   Position? _currentPosition;
   bool _isFetchingLocation = false;
   String? _locationError;
@@ -53,15 +63,61 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
         maxWidth: 1600,
       );
 
-      if (picked != null && mounted) {
-        setState(() {
-          _selectedImage = File(picked.path);
-        });
-      }
+      if (picked == null || !mounted) return;
+
+      final file = File(picked.path);
+      setState(() {
+        _selectedImage = file;
+        _uploadedImageUrl = null;
+        _aiDetectedClass = null;
+        _aiConfidence = null;
+        _aiBannerMessage = null;
+      });
+
+      await _runAiAutoFill(file);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Unable to pick image: $e')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Photo select nahi ho saki: $e')));
+    }
+  }
+
+  Future<void> _runAiAutoFill(File imageFile) async {
+    setState(() => _isAnalyzingAi = true);
+
+    try {
+      final result = await _aiApiService.analyzeAndUploadImage(imageFile);
+      if (!mounted) return;
+
+      setState(() {
+        _uploadedImageUrl = result.imageUrl;
+        _aiDetectedClass = result.detectedClass;
+        _aiConfidence = result.confidence;
+
+        if (AppConstants.hazardTypes.contains(result.hazardType)) {
+          _selectedHazardType = result.hazardType;
+        }
+        if (AppConstants.severityLevels.contains(result.severity)) {
+          _selectedSeverity = result.severity;
+        }
+        if (result.suggestedDescription.isNotEmpty) {
+          _descriptionController.text = result.suggestedDescription;
+        }
+
+        _aiBannerMessage = result.detected
+            ? 'AI Auto-Filled: ${result.hazardType} (${(result.confidence * 100).toStringAsFixed(1)}%) • ${result.severity} Priority'
+            : 'Photo uploaded. AI model pending—fields aap khud adjust kar sakte hain.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _aiBannerMessage = 'Backend server offline hai—aap details khud fill karke bhi submit kar sakte hain.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isAnalyzingAi = false);
+      }
     }
   }
 
@@ -91,11 +147,26 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     }
   }
 
-  Future<void> _submitReportPreview() async {
+  void _resetForm() {
+    _formKey.currentState?.reset();
+    _descriptionController.clear();
+    setState(() {
+      _selectedImage = null;
+      _uploadedImageUrl = null;
+      _aiDetectedClass = null;
+      _aiConfidence = null;
+      _aiBannerMessage = null;
+      _selectedHazardType = AppConstants.hazardTypes.first;
+      _selectedSeverity = AppConstants.severityLevels[1];
+    });
+    _fetchLocation();
+  }
+
+  Future<void> _submitReport() async {
     if (_selectedImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please capture or select a road hazard photo first.'),
+          content: Text('Pehle road hazard ki photo capture ya select karein.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -105,7 +176,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     if (_currentPosition == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('GPS location is required. Tap the GPS refresh icon.'),
+          content: Text('GPS location zaroori hai. GPS refresh icon dabayein.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -116,31 +187,57 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
     setState(() => _isSubmitting = true);
 
-    await Future.delayed(const Duration(milliseconds: 500));
+    try {
+      String imageUrl = _uploadedImageUrl ?? '';
 
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
+      if (imageUrl.isEmpty) {
+        try {
+          final res = await _aiApiService.analyzeAndUploadImage(
+            _selectedImage!,
+          );
+          imageUrl = res.imageUrl;
+          _aiDetectedClass ??= res.detectedClass;
+          _aiConfidence ??= res.confidence;
+        } catch (_) {}
+      }
 
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Report Ready'),
-        content: Text(
-          'Hazard: $_selectedHazardType\n'
-          'Severity: $_selectedSeverity\n'
-          'Location: ${_currentPosition!.latitude.toStringAsFixed(5)}, '
-          '${_currentPosition!.longitude.toStringAsFixed(5)}\n\n'
-          'UI & GPS validation passed! Next we will complete History, Map, and Settings UI before connecting Cloudinary + custom YOLOv8 + Firestore.',
-        ),
-        actions: [
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+      await _reportService.createReport(
+        imageUrl: imageUrl,
+        hazardType: _selectedHazardType,
+        severity: _selectedSeverity,
+        description: _descriptionController.text,
+        latitude: _currentPosition!.latitude,
+        longitude: _currentPosition!.longitude,
+        aiDetectedClass: _aiDetectedClass,
+        aiConfidence: _aiConfidence,
+      );
+
+      if (!mounted) return;
+
+      _resetForm();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Report submit ho gayi! Ab Reports aur Map tab mein live nazar aayegi.',
           ),
-        ],
-      ),
-    );
+          backgroundColor: AppColors.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Report save nahi ho saki: $e'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -157,6 +254,13 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
         ),
         backgroundColor: AppColors.background,
         elevation: 0,
+        actions: [
+          IconButton(
+            onPressed: _resetForm,
+            icon: const Icon(Icons.refresh_rounded, color: AppColors.primary),
+            tooltip: 'Reset Form',
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -177,7 +281,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'Capture road damage, verify GPS coordinates, and submit details.',
+                  'Photo dalein—AI model khud hazard details aur priority auto-fill karega.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,
@@ -189,8 +293,75 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                   selectedImage: _selectedImage,
                   onPickCamera: () => _pickImage(ImageSource.camera),
                   onPickGallery: () => _pickImage(ImageSource.gallery),
-                  onRemoveImage: () => setState(() => _selectedImage = null),
+                  onRemoveImage: () => setState(() {
+                    _selectedImage = null;
+                    _uploadedImageUrl = null;
+                    _aiBannerMessage = null;
+                  }),
                 ),
+                if (_isAnalyzingAi) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF5ED),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Row(
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'AI model photo analyze karke details auto-fill kar raha hai...',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else if (_aiBannerMessage != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEAF5ED),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.secondary),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: AppColors.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _aiBannerMessage!,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18),
                 LocationCard(
                   position: _currentPosition,
@@ -221,7 +392,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                   controller: _descriptionController,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Describe the road damage or nearby landmark (e.g., deep pothole near main chowk)...',
+                    hintText: 'AI auto-fill karega ya aap khud road damage likh sakte hain...',
                     hintStyle: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textSecondary,
@@ -246,7 +417,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                   ),
                   validator: (value) {
                     if (value == null || value.trim().length < 5) {
-                      return 'Please enter at least 5 characters describing the hazard.';
+                      return 'Kam az kam 5 characters ki description likhein.';
                     }
                     return null;
                   },
@@ -256,7 +427,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                   width: double.infinity,
                   height: 54,
                   child: ElevatedButton.icon(
-                    onPressed: _isSubmitting ? null : _submitReportPreview,
+                    onPressed: (_isSubmitting || _isAnalyzingAi)
+                        ? null
+                        : _submitReport,
                     icon: _isSubmitting
                         ? const SizedBox(
                             width: 20,
@@ -268,7 +441,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                           )
                         : const Icon(Icons.send_rounded, size: 20),
                     label: Text(
-                      _isSubmitting ? 'Validating...' : 'Submit Hazard Report',
+                      _isSubmitting
+                          ? 'Submitting Report...'
+                          : 'Submit Hazard Report',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
