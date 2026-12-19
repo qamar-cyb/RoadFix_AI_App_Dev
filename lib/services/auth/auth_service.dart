@@ -1,17 +1,16 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  // Current logged-in user
   User? get currentUser => _auth.currentUser;
 
-  // Authentication state changes
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  // Create new account
+  Stream<User?> get userChanges => _auth.userChanges();
+
   Future<UserCredential> signUp({
     required String name,
     required String email,
@@ -29,6 +28,7 @@ class AuthService {
     }
 
     await user.updateDisplayName(name.trim());
+    await user.reload();
 
     await _firestore.collection('users').doc(user.uid).set({
       'uid': user.uid,
@@ -43,7 +43,6 @@ class AuthService {
     return credential;
   }
 
-  // Login existing account
   Future<UserCredential> login({
     required String email,
     required String password,
@@ -54,7 +53,6 @@ class AuthService {
     );
   }
 
-  // Get current user's Firestore profile
   Future<Map<String, dynamic>?> getUserProfile() async {
     final user = _auth.currentUser;
 
@@ -67,12 +65,10 @@ class AuthService {
     return document.data();
   }
 
-  // Send password reset email
   Future<void> forgotPassword(String email) async {
     await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
-  // Logout
   Future<void> logout() async {
     await _auth.signOut();
   }
