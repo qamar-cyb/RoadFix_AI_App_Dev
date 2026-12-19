@@ -728,11 +728,9 @@ class HomeScreen extends StatelessWidget {
                   ),
                 );
               }
-
               final recent = (snapshot.data ?? <ReportModel>[])
                   .take(3)
                   .toList();
-
               if (recent.isEmpty) {
                 return Container(
                   width: double.infinity,
@@ -784,7 +782,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                 );
               }
-
               return Column(
                 children: recent.map((report) {
                   final sevColor = _severityColor(report.severity);
@@ -808,17 +805,27 @@ class HomeScreen extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                width: 48,
+                                height: 48,
                                 color: sevColor.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.report_problem_outlined,
-                                color: sevColor,
-                                size: 20,
+                                child: report.imageUrl.isNotEmpty
+                                    ? Image.network(
+                                        report.imageUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => Icon(
+                                          Icons.report_problem_outlined,
+                                          color: sevColor,
+                                          size: 22,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.report_problem_outlined,
+                                        color: sevColor,
+                                        size: 22,
+                                      ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -827,16 +834,18 @@ class HomeScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${report.hazardType} • ${report.severity} Priority',
+                                    report.hazardType,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                       color: textPrimary,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    report.description,
+                                    '${report.severity} Priority • ${report.description}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
