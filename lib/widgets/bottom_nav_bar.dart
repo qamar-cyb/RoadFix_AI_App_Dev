@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/utils/app_strings.dart';
+import '../providers/settings_provider.dart';
 
 class BottomNavBar extends StatelessWidget {
   final int selectedIndex;
@@ -10,28 +14,35 @@ class BottomNavBar extends StatelessWidget {
     required this.onItemSelected,
   });
 
-  static const Color forestGreen = Color(0xFF2E6F40);
-  static const Color mutedGreen = Color(0xFF718078);
-
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().language;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final primary = theme.colorScheme.primary;
+    final muted = isDark ? const Color(0xFFABB9AF) : const Color(0xFF718078);
+
     final items = [
-      _NavItem(Icons.home_rounded, 'Home'),
-      _NavItem(Icons.map_outlined, 'Explore'),
-      _NavItem(Icons.add_rounded, 'Report'),
-      _NavItem(Icons.assignment_outlined, 'Reports'),
-      _NavItem(Icons.person_outline_rounded, 'Profile'),
+      _NavItem(Icons.home_rounded, AppStrings.tr(lang, 'home_tab')),
+      _NavItem(Icons.map_outlined, AppStrings.tr(lang, 'explore_tab')),
+      _NavItem(Icons.add_rounded, AppStrings.tr(lang, 'report_tab')),
+      _NavItem(Icons.assignment_outlined, AppStrings.tr(lang, 'reports_tab')),
+      _NavItem(
+        Icons.person_outline_rounded,
+        AppStrings.tr(lang, 'profile_tab'),
+      ),
     ];
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
+        border: isDark ? Border.all(color: const Color(0xFF2B3A30)) : null,
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF253D2C).withValues(alpha: 0.10),
+            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.10),
             blurRadius: 24,
             offset: const Offset(0, 7),
           ),
@@ -55,29 +66,29 @@ class BottomNavBar extends StatelessWidget {
                       width: 48,
                       height: 42,
                       decoration: BoxDecoration(
-                        color: forestGreen,
+                        color: primary,
                         borderRadius: BorderRadius.circular(15),
                         boxShadow: [
                           BoxShadow(
-                            color: forestGreen.withValues(alpha: 0.25),
+                            color: primary.withValues(alpha: 0.25),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
                         ],
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.add_rounded,
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF102016) : Colors.white,
                         size: 29,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Report',
+                    Text(
+                      item.label,
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        color: forestGreen,
+                        color: primary,
                       ),
                     ),
                   ],
@@ -96,7 +107,7 @@ class BottomNavBar extends StatelessWidget {
                   Icon(
                     isSelected ? _selectedIcon(index) : item.icon,
                     size: 23,
-                    color: isSelected ? forestGreen : mutedGreen,
+                    color: isSelected ? primary : muted,
                   ),
                   const SizedBox(height: 5),
                   Text(
@@ -106,7 +117,7 @@ class BottomNavBar extends StatelessWidget {
                       fontWeight: isSelected
                           ? FontWeight.w700
                           : FontWeight.w500,
-                      color: isSelected ? forestGreen : mutedGreen,
+                      color: isSelected ? primary : muted,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -115,7 +126,7 @@ class BottomNavBar extends StatelessWidget {
                     width: isSelected ? 16 : 0,
                     height: 3,
                     decoration: BoxDecoration(
-                      color: forestGreen,
+                      color: primary,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
