@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_strings.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/theme_provider.dart';
 
 class AppearanceScreen extends StatelessWidget {
@@ -10,32 +12,43 @@ class AppearanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
+    final lang = context.watch<SettingsProvider>().language;
     final currentMode = themeProvider.themeMode;
 
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'Appearance',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          AppStrings.tr(lang, 'appearance'),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: textPrimary,
         elevation: 0,
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
+          Text(
             'Choose how RoadFix AI looks on your device.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: TextStyle(color: textSecondary, fontSize: 13),
           ),
           const SizedBox(height: 16),
           _modeTile(
-            context: context,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             title: 'System Default',
             subtitle: 'Match your phone display settings',
             icon: Icons.brightness_auto_rounded,
@@ -43,7 +56,9 @@ class AppearanceScreen extends StatelessWidget {
             onTap: () => themeProvider.setThemeMode(ThemeMode.system),
           ),
           _modeTile(
-            context: context,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             title: 'Light Mode',
             subtitle: 'Clean daylight forest palette',
             icon: Icons.light_mode_rounded,
@@ -51,7 +66,9 @@ class AppearanceScreen extends StatelessWidget {
             onTap: () => themeProvider.setThemeMode(ThemeMode.light),
           ),
           _modeTile(
-            context: context,
+            cardBg: cardBg,
+            borderColor: borderColor,
+            textPrimary: textPrimary,
             title: 'Dark Mode',
             subtitle: 'Low-glare dark green theme',
             icon: Icons.dark_mode_rounded,
@@ -64,7 +81,9 @@ class AppearanceScreen extends StatelessWidget {
   }
 
   Widget _modeTile({
-    required BuildContext context,
+    required Color cardBg,
+    required Color borderColor,
+    required Color textPrimary,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -74,10 +93,10 @@ class AppearanceScreen extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selected ? AppColors.primary : AppColors.border,
+          color: selected ? AppColors.primary : borderColor,
           width: selected ? 1.6 : 1.0,
         ),
       ),
@@ -87,10 +106,7 @@ class AppearanceScreen extends StatelessWidget {
         leading: Icon(icon, color: AppColors.primary),
         title: Text(
           title,
-          style: const TextStyle(
-            fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
-          ),
+          style: TextStyle(fontWeight: FontWeight.w700, color: textPrimary),
         ),
         subtitle: Text(subtitle),
         trailing: Icon(
