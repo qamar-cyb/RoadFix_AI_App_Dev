@@ -2,28 +2,57 @@ import 'dart:async';
 
 import 'package:geolocator/geolocator.dart';
 
+class LocationDisabledException implements Exception {
+  final String message;
+  const LocationDisabledException(this.message);
+  @override
+  String toString() => message;
+}
+
+class LocationPermissionDeniedException implements Exception {
+  final String message;
+  final bool isPermanent;
+  const LocationPermissionDeniedException(
+    this.message, {
+    this.isPermanent = false,
+  });
+  @override
+  String toString() => message;
+}
+
 class LocationService {
   Future<Position> getCurrentLocation() async {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    // 1. Check if phone GPS/Location service is ON
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () => false,
+    );
+
     if (!serviceEnabled) {
-      throw Exception('Phone Location (GPS) is OFF. Please turn ON Location.');
+      throw const LocationDisabledException(
+        'Phone Location (GPS) is OFF. Tap "Turn On GPS" to enable it.',
+      );
     }
 
+    // 2. Check & request runtime location permission
     LocationPermission permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied) {
-        throw Exception('Location permission denied. Please allow location.');
+        throw const LocationPermissionDeniedException(
+          'Location permission denied. Tap "Grant Permission" to allow.',
+        );
       }
     }
 
     if (permission == LocationPermission.deniedForever) {
-      throw Exception(
-        'Location permission permanently denied. Enable it from Phone Settings.',
+      throw const LocationPermissionDeniedException(
+        'Location permission permanently denied. Open App Settings to allow.',
+        isPermanent: true,
       );
     }
 
-    // 1. Try fast medium-accuracy fix (works well indoors via Wi-Fi/Network)
+    // 3. Fetch coordinates with strict timeout so UI never hangs
     try {
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -32,22 +61,20 @@ class LocationService {
         ),
       );
     } catch (_) {
-      // 2. Try cached last known position
       final lastKnown = await Geolocator.getLastKnownPosition();
       if (lastKnown != null) {
         return lastKnown;
       }
 
-      // 3. Fallback to live position stream with low accuracy (fastest indoor lock)
       return await Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.low,
           distanceFilter: 0,
         ),
       ).first.timeout(
-        const Duration(seconds: 12),
+        const Duration(seconds: 8),
         onTimeout: () => throw Exception(
-          'Unable to get GPS signal indoors. Step near a window or open Google Maps once to refresh GPS.',
+          'GPS signal weak indoors. Step near a window or tap Refresh.',
         ),
       );
     }
