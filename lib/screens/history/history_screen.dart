@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/app_strings.dart';
 import '../../models/report_model.dart';
+import '../../providers/settings_provider.dart';
 import '../../services/firebase/report_service.dart';
 import 'report_detail_screen.dart';
 
@@ -37,17 +40,26 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().language;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          'My Reports',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+        title: Text(
+          AppStrings.tr(lang, 'my_reports'),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
       ),
       body: Column(
@@ -67,16 +79,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   selected: isSelected,
                   onSelected: (_) => setState(() => _selectedFilter = filter),
                   selectedColor: AppColors.primary,
-                  backgroundColor: Colors.white,
+                  backgroundColor: cardBg,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    color: isSelected ? Colors.white : textPrimary,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                     side: BorderSide(
-                      color: isSelected ? AppColors.primary : AppColors.border,
+                      color: isSelected ? AppColors.primary : borderColor,
                     ),
                   ),
                 );
@@ -107,7 +119,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   );
                 }
 
-                final allReports = snapshot.data ?? [];
+                final allReports = snapshot.data ?? <ReportModel>[];
                 final filtered = _selectedFilter == 'All'
                     ? allReports
                     : allReports
@@ -115,7 +127,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           .toList();
 
                 if (filtered.isEmpty) {
-                  return _buildEmptyState();
+                  return _buildEmptyState(lang, textPrimary, textSecondary);
                 }
 
                 return ListView.separated(
@@ -123,7 +135,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   itemCount: filtered.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) {
-                    return _buildReportCard(context, filtered[index]);
+                    return _buildReportCard(
+                      context,
+                      filtered[index],
+                      cardBg,
+                      borderColor,
+                      textPrimary,
+                      textSecondary,
+                    );
                   },
                 );
               },
@@ -134,11 +153,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildReportCard(BuildContext context, ReportModel report) {
+  Widget _buildReportCard(
+    BuildContext context,
+    ReportModel report,
+    Color cardBg,
+    Color borderColor,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     final sevColor = _severityColor(report.severity);
 
     return Material(
-      color: Colors.white,
+      color: cardBg,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: () {
@@ -154,7 +180,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: borderColor),
           ),
           child: Row(
             children: [
@@ -163,7 +189,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 child: Container(
                   width: 56,
                   height: 56,
-                  color: sevColor.withValues(alpha: 0.12),
+                  color: sevColor.withValues(alpha: 0.14),
                   child: report.imageUrl.isNotEmpty
                       ? Image.network(
                           report.imageUrl,
@@ -186,10 +212,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         Expanded(
                           child: Text(
                             report.hazardType,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: textPrimary,
                             ),
                           ),
                         ),
@@ -218,10 +244,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       report.description,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
+                      style: TextStyle(fontSize: 12, color: textSecondary),
                     ),
                     const SizedBox(height: 6),
                     Text(
@@ -237,10 +260,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 ),
               ),
               const SizedBox(width: 6),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.textSecondary,
-              ),
+              Icon(Icons.chevron_right_rounded, color: textSecondary),
             ],
           ),
         ),
@@ -248,7 +268,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(String lang, Color textPrimary, Color textSecondary) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(30),
@@ -270,18 +290,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
             const SizedBox(height: 16),
             Text(
-              'No $_selectedFilter reports yet',
-              style: const TextStyle(
+              AppStrings.tr(lang, 'no_reports_yet'),
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textPrimary,
+                color: textPrimary,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Jab aap report submit karenge to woh yahan live nazar aayegi.',
+            Text(
+              AppStrings.tr(lang, 'reports_appear_hint'),
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+              style: TextStyle(color: textSecondary, fontSize: 13),
             ),
           ],
         ),
