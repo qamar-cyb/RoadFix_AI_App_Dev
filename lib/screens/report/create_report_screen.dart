@@ -20,7 +20,8 @@ class CreateReportScreen extends StatefulWidget {
   State<CreateReportScreen> createState() => _CreateReportScreenState();
 }
 
-class _CreateReportScreenState extends State<CreateReportScreen> {
+class _CreateReportScreenState extends State<CreateReportScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
   final _imagePicker = ImagePicker();
@@ -38,6 +39,8 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   Position? _currentPosition;
   bool _isFetchingLocation = false;
   String? _locationError;
+  String? _locationActionLabel;
+  VoidCallback? _locationActionCallback;
 
   String _selectedHazardType = AppConstants.hazardTypes.first;
   String _selectedSeverity = AppConstants.severityLevels[1];
@@ -46,11 +49,21 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchLocation();
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Jab user Phone Settings se GPS ON karke wapis app mein aaye to khud fetch kare
+    if (state == AppLifecycleState.resumed && _currentPosition == null) {
+      _fetchLocation();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _descriptionController.dispose();
     super.dispose();
   }
@@ -125,6 +138,8 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     setState(() {
       _isFetchingLocation = true;
       _locationError = null;
+      _locationActionLabel = null;
+      _locationActionCallback = null;
     });
 
     try {
@@ -133,10 +148,36 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       setState(() {
         _currentPosition = pos;
       });
+    } on LocationDisabledException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _locationError = e.message;
+        _locationActionLabel = 'Turn On Phone GPS';
+        _locationActionCallback = () async {
+          await Geolocator.openLocationSettings();
+        };
+      });
+    } on LocationPermissionDeniedException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _locationError = e.message;
+        _locationActionLabel = e.isPermanent
+            ? 'Open App Settings'
+            : 'Grant Permission';
+        _locationActionCallback = () async {
+          if (e.isPermanent) {
+            await Geolocator.openAppSettings();
+          } else {
+            await _fetchLocation();
+          }
+        };
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _locationError = e.toString().replaceFirst('Exception: ', '');
+        _locationActionLabel = 'Retry GPS';
+        _locationActionCallback = _fetchLocation;
       });
     } finally {
       if (mounted) {
@@ -176,7 +217,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     if (_currentPosition == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('GPS location zaroori hai. GPS refresh icon dabayein.'),
+          content: Text('GPS location zaroori hai. Pehle GPS ON karein.'),
           backgroundColor: AppColors.danger,
         ),
       );
@@ -367,6 +408,8 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                   position: _currentPosition,
                   isLoading: _isFetchingLocation,
                   errorMessage: _locationError,
+                  actionLabel: _locationActionLabel,
+                  onActionPressed: _locationActionCallback,
                   onRefresh: _fetchLocation,
                 ),
                 const SizedBox(height: 22),
