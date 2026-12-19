@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/theme_provider.dart';
+import 'account_settings_screen.dart';
 import 'appearance_screen.dart';
 import 'change_password_screen.dart';
 import 'notification_settings_screen.dart';
+import 'privacy_settings_screen.dart';
+import 'security_settings_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -84,6 +87,15 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         children: [
           _tile(
+            icon: Icons.manage_accounts_outlined,
+            title: 'Account',
+            subtitle: 'Role overview, edit details & account deletion',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AccountSettingsScreen()),
+            ),
+          ),
+          _tile(
             icon: Icons.palette_outlined,
             title: 'Appearance',
             subtitle: 'Theme: ${_themeLabel(themeProvider.themeMode)}',
@@ -110,6 +122,24 @@ class SettingsScreen extends StatelessWidget {
             title: 'Language',
             subtitle: settingsProvider.language,
             onTap: () => _pickLanguage(context, settingsProvider),
+          ),
+          _tile(
+            icon: Icons.security_rounded,
+            title: 'Security',
+            subtitle: 'Email verification & password protection',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SecuritySettingsScreen()),
+            ),
+          ),
+          _tile(
+            icon: Icons.privacy_tip_outlined,
+            title: 'Privacy & Permissions',
+            subtitle: 'GPS, camera & data usage policies',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PrivacySettingsScreen()),
+            ),
           ),
           _tile(
             icon: Icons.lock_reset_rounded,
