@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../models/report_model.dart';
+import '../../services/firebase/report_service.dart';
 import '../../services/location/location_service.dart';
 import '../history/report_detail_screen.dart';
 
@@ -17,64 +18,11 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   final LocationService _locationService = LocationService();
+  final ReportService _reportService = ReportService();
 
   LatLng _center = const LatLng(33.6007, 73.0679);
   LatLng? _userLocation;
   bool _isLocating = false;
-
-  final List<ReportModel> _sampleMarkers = [
-    ReportModel(
-      id: 'map_1',
-      userId: 'user_1',
-      userName: 'Citizen',
-      imageUrl: '',
-      hazardType: 'Pothole',
-      severity: 'High',
-      description: 'Large pothole near Committee Chowk.',
-      latitude: 33.6015,
-      longitude: 73.0650,
-      address: 'Committee Chowk, Rawalpindi',
-      status: 'Verified',
-      aiDetectedClass: 'Pothole',
-      aiConfidence: 0.94,
-      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 1)),
-    ),
-    ReportModel(
-      id: 'map_2',
-      userId: 'user_2',
-      userName: 'Citizen',
-      imageUrl: '',
-      hazardType: 'Crack',
-      severity: 'Medium',
-      description: 'Road surface crack near Saddar Metro Station.',
-      latitude: 33.5950,
-      longitude: 73.0540,
-      address: 'Saddar, Rawalpindi',
-      status: 'Pending',
-      aiDetectedClass: 'Crack',
-      aiConfidence: 0.86,
-      createdAt: DateTime.now().subtract(const Duration(hours: 8)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 8)),
-    ),
-    ReportModel(
-      id: 'map_3',
-      userId: 'user_3',
-      userName: 'Citizen',
-      imageUrl: '',
-      hazardType: 'Garbage / Debris',
-      severity: 'Low',
-      description: 'Construction gravel along roadside.',
-      latitude: 33.6080,
-      longitude: 73.0740,
-      address: 'Chandni Chowk, Rawalpindi',
-      status: 'Under Repair',
-      aiDetectedClass: 'Garbage / Debris',
-      aiConfidence: 0.81,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 4)),
-    ),
-  ];
 
   @override
   void initState() {
@@ -92,7 +40,7 @@ class _MapScreenState extends State<MapScreen> {
         _userLocation = latLng;
         _center = latLng;
       });
-      _mapController.move(latLng, 14.5);
+      _mapController.move(latLng, 15.0);
     } catch (_) {
     } finally {
       if (mounted) setState(() => _isLocating = false);
@@ -180,7 +128,7 @@ class _MapScreenState extends State<MapScreen> {
             const SizedBox(height: 12),
             Text(
               'Status: ${report.status} • '
-              '${report.latitude.toStringAsFixed(4)}, ${report.longitude.toStringAsFixed(4)}',
+              '${report.latitude.toStringAsFixed(5)}, ${report.longitude.toStringAsFixed(5)}',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -262,90 +210,126 @@ class _MapScreenState extends State<MapScreen> {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            children: [
-              FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(initialCenter: _center, initialZoom: 13.5),
+          child: StreamBuilder<List<ReportModel>>(
+            stream: _reportService.streamAllReports(),
+            builder: (context, snapshot) {
+              final reports = snapshot.data ?? <ReportModel>[];
+
+              return Stack(
                 children: [
-                  TileLayer(
-                    urlTemplate: osmUrl,
-                    userAgentPackageName: 'com.example.roadfix_ai',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      if (_userLocation != null)
-                        Marker(
-                          point: _userLocation!,
-                          width: 36,
-                          height: 36,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.blue.withValues(alpha: 0.25),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                Icons.my_location_rounded,
-                                color: Colors.blue,
-                                size: 20,
+                  FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _center,
+                      initialZoom: 14.0,
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: osmUrl,
+                        userAgentPackageName: 'com.example.roadfix_ai',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          if (_userLocation != null)
+                            Marker(
+                              point: _userLocation!,
+                              width: 36,
+                              height: 36,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.withValues(alpha: 0.25),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Center(
+                                  child: Icon(
+                                    Icons.my_location_rounded,
+                                    color: Colors.blue,
+                                    size: 20,
+                                  ),
+                                ),
                               ),
                             ),
+                          ...reports.map((report) {
+                            final color = _markerColor(report.severity);
+                            return Marker(
+                              point: LatLng(report.latitude, report.longitude),
+                              width: 48,
+                              height: 48,
+                              child: GestureDetector(
+                                onTap: () => _showReportBottomSheet(report),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: color.withValues(alpha: 0.4),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    Icons.location_on_rounded,
+                                    color: color,
+                                    size: 36,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 10,
                           ),
-                        ),
-                      ..._sampleMarkers.map((report) {
-                        final color = _markerColor(report.severity);
-                        return Marker(
-                          point: LatLng(report.latitude, report.longitude),
-                          width: 44,
-                          height: 44,
-                          child: GestureDetector(
-                            onTap: () => _showReportBottomSheet(report),
-                            child: Icon(
-                              Icons.location_on_rounded,
-                              color: color,
-                              size: 40,
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          const _LegendDot(
+                            color: AppColors.danger,
+                            label: 'High',
+                          ),
+                          const _LegendDot(
+                            color: AppColors.warning,
+                            label: 'Medium',
+                          ),
+                          const _LegendDot(
+                            color: AppColors.primary,
+                            label: 'Low',
+                          ),
+                          Text(
+                            '(${reports.length})',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.primary,
                             ),
                           ),
-                        );
-                      }),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                 ],
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                right: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.95),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 10,
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _LegendDot(
-                        color: AppColors.danger,
-                        label: 'High Priority',
-                      ),
-                      _LegendDot(color: AppColors.warning, label: 'Medium'),
-                      _LegendDot(color: AppColors.primary, label: 'Low'),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
