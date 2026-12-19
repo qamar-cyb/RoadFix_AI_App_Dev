@@ -8,18 +8,26 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final cardBg = theme.colorScheme.surface;
+    final borderColor = isDark ? const Color(0xFF2B3A30) : AppColors.border;
+    final textPrimary = isDark
+        ? const Color(0xFFF0F5F1)
+        : AppColors.textPrimary;
+    final textSecondary = isDark
+        ? const Color(0xFFABB9AF)
+        : AppColors.textSecondary;
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'About RoadFix AI',
-          style: TextStyle(
-            color: AppColors.textPrimary,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold),
         ),
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        foregroundColor: textPrimary,
         elevation: 0,
       ),
       body: ListView(
@@ -28,9 +36,9 @@ class AboutScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
             child: Column(
               children: [
@@ -42,31 +50,31 @@ class AboutScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: const Icon(
-                    Icons.add_road_rounded,
+                    Icons.route_rounded,
                     color: Colors.white,
                     size: 36,
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   AppConstants.appName,
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Version ${AppConstants.appVersion}',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary,
+                    color: isDark ? AppColors.secondary : AppColors.primary,
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'RoadFix AI is an AI-powered road damage detection, '
                   'geo-tagged reporting, and infrastructure monitoring '
                   'platform designed to help citizens and authorities '
@@ -75,7 +83,7 @@ class AboutScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.5,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                   ),
                 ),
               ],
@@ -85,11 +93,11 @@ class AboutScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardBg,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: borderColor),
             ),
-            child: const Column(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
@@ -97,10 +105,10 @@ class AboutScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+                    color: textPrimary,
                   ),
                 ),
-                SizedBox(height: 10),
+                const SizedBox(height: 10),
                 Text(
                   '• Custom YOLOv8 Road Hazard Detection\n'
                   '• High-Accuracy GPS Coordinate Tagging\n'
@@ -109,7 +117,7 @@ class AboutScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.7,
-                    color: AppColors.textSecondary,
+                    color: textSecondary,
                   ),
                 ),
               ],
