@@ -5,8 +5,11 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_strings.dart';
+import '../../models/report_model.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/auth/auth_service.dart';
+import '../../services/firebase/report_service.dart';
+import '../history/report_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final ValueChanged<int>? onNavigate;
@@ -23,6 +26,17 @@ class HomeScreen extends StatelessWidget {
       return 'Citizen';
     }
     return name.split(' ').first;
+  }
+
+  Color _severityColor(String severity) {
+    switch (severity) {
+      case 'High':
+        return AppColors.danger;
+      case 'Medium':
+        return AppColors.warning;
+      default:
+        return AppColors.primary;
+    }
   }
 
   void _showComingSoon(BuildContext context, String feature) {
@@ -219,7 +233,6 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        // Language Button (Syncs across whole app & Settings)
         Material(
           color: cardBg,
           borderRadius: BorderRadius.circular(14),
@@ -256,7 +269,6 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        // Notifications Button
         Material(
           color: cardBg,
           borderRadius: BorderRadius.circular(14),
@@ -701,55 +713,167 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 22),
-            decoration: BoxDecoration(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: const BoxDecoration(
-                    color: AppColors.mint,
-                    shape: BoxShape.circle,
+          const SizedBox(height: 8),
+          StreamBuilder<List<ReportModel>>(
+            stream: ReportService().streamMyReports(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.assignment_outlined,
-                    color: AppColors.primary,
-                    size: 26,
+                );
+              }
+
+              final recent = (snapshot.data ?? <ReportModel>[])
+                  .take(3)
+                  .toList();
+
+              if (recent.isEmpty) {
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 22),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    borderRadius: BorderRadius.circular(15),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Your reports will appear here',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: const BoxDecoration(
+                          color: AppColors.mint,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.assignment_outlined,
+                          color: AppColors.primary,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Your reports will appear here',
+                        style: TextStyle(
+                          color: textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        'Submit your first road hazard report to get started.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: textSecondary, fontSize: 11),
+                      ),
+                      const SizedBox(height: 13),
+                      TextButton.icon(
+                        onPressed: () => _openTab(2),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Create a report'),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.primary,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  'Submit your first road hazard report to get started.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: textSecondary, fontSize: 11),
-                ),
-                const SizedBox(height: 13),
-                TextButton.icon(
-                  onPressed: () => _openTab(2),
-                  icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('Create a report'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.primary,
-                  ),
-                ),
-              ],
-            ),
+                );
+              }
+
+              return Column(
+                children: recent.map((report) {
+                  final sevColor = _severityColor(report.severity);
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ReportDetailScreen(report: report),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: sevColor.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.report_problem_outlined,
+                                color: sevColor,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${report.hazardType} • ${report.severity} Priority',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w800,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    report.description,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF5ED),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                report.status,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
           ),
         ],
       ),
