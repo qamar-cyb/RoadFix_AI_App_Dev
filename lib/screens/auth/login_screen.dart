@@ -25,10 +25,69 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    // Agar AuthGate rebuild ki wajah se LoginScreen dubara bana hai to pending popup dikhayein
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final pending = AuthService.pendingLoginPopupError;
+      if (pending != null && mounted) {
+        AuthService.pendingLoginPopupError = null;
+        _showAccountNotAvailableDialog(pending);
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _showAccountNotAvailableDialog(String msg) async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        icon: const Icon(
+          Icons.person_off_outlined,
+          color: AppColors.danger,
+          size: 40,
+        ),
+        title: const Text(
+          'Account Not Available',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          msg,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 13, height: 1.45),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const SignupScreen()),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(125, 42),
+            ),
+            child: const Text('Sign Up Now'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _login() async {
@@ -72,50 +131,10 @@ class _LoginScreenState extends State<LoginScreen> {
       final msg = e.toString().replaceFirst('Exception: ', '');
       if (msg.toLowerCase().contains('cancel')) return;
 
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          icon: const Icon(
-            Icons.person_off_outlined,
-            color: AppColors.danger,
-            size: 38,
-          ),
-          title: const Text(
-            'Account Not Available',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-          content: Text(
-            msg,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, height: 1.4),
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const SignupScreen()),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(120, 42),
-              ),
-              child: const Text('Sign Up Now'),
-            ),
-          ],
-        ),
-      );
+      if (AuthService.pendingLoginPopupError != null) {
+        AuthService.pendingLoginPopupError = null;
+        await _showAccountNotAvailableDialog(msg);
+      }
     } finally {
       if (mounted) setState(() => _isGoogleLoading = false);
     }
