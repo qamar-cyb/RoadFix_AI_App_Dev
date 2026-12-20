@@ -11,15 +11,15 @@ RoadFix AI bridges the gap between citizens and municipal road maintenance autho
 📱 Application Showcase
 
 
-Home Dashboard	Quick Access & Live Reports	Explore Hazard Map
+Home Dashboard	AI Hazard Reporting	Explore Hazard Map
 		Citizen greeting, community safety hero card & quick hazard report CTA
-	Shortcuts & real-time Firestore recent submissions with AI priority	Interactive OpenStreetMap with color-coded High, Medium & Low pins
+	Camera/gallery capture, GPS tagging & AI-assisted damage reporting	Interactive OpenStreetMap with color-coded High, Medium & Low pins
 
 📱 Application ShowcaseExport to Sheets
 
-My Reports & Status Tracking	Urdu Mode — Home (اردو)	Urdu Mode — Profile (اردو)
+My Reports & Status Tracking	Urdu Mode — Home (اردو)	User Profile & Settings
 		Filterable report history with AI confidence & live status badges
-	Instant one-tap switch between English and Urdu across the app	Localized account management, theme & security settings
+	Instant one-tap switch between English and Urdu across the app	Account management, theme preferences, FAQs & support
 
 Table 2Export to Sheets
 
