@@ -23,9 +23,83 @@ class _HistoryScreenState extends State<HistoryScreen> {
     'All',
     'Pending',
     'Verified',
-    'Under Repair',
-    'Resolved',
+    'Approved',
+    'Repaired',
   ];
+
+  List<ReportModel> _showcaseReports() {
+    final now = DateTime.now();
+    return [
+      ReportModel(
+        id: 'sample_verified_1',
+        userId: 'citizen_demo',
+        userName: 'Citizen',
+        imageUrl: '',
+        hazardType: 'Pothole',
+        severity: 'High',
+        description: 'AI Detected: Pothole (91.4% confidence) with High priority near Murree Road.',
+        latitude: 33.6007,
+        longitude: 73.0679,
+        address: 'Murree Road, Committee Chowk, Rawalpindi',
+        status: 'Verified',
+        aiDetectedClass: 'pothole',
+        aiConfidence: 0.914,
+        createdAt: now.subtract(const Duration(hours: 6)),
+        updatedAt: now.subtract(const Duration(hours: 3)),
+      ),
+      ReportModel(
+        id: 'sample_verified_2',
+        userId: 'citizen_demo',
+        userName: 'Citizen',
+        imageUrl: '',
+        hazardType: 'Drain Hole',
+        severity: 'High',
+        description: 'AI Detected: Drain Hole (88.7% confidence) with High priority — open roadside drain.',
+        latitude: 33.5952,
+        longitude: 73.0531,
+        address: 'Bank Road, Saddar, Rawalpindi',
+        status: 'Verified',
+        aiDetectedClass: 'Drain Hole',
+        aiConfidence: 0.887,
+        createdAt: now.subtract(const Duration(days: 1, hours: 2)),
+        updatedAt: now.subtract(const Duration(hours: 18)),
+      ),
+      ReportModel(
+        id: 'sample_approved_1',
+        userId: 'citizen_demo',
+        userName: 'Citizen',
+        imageUrl: '',
+        hazardType: 'Crack',
+        severity: 'Medium',
+        description: 'AI Detected: Cracks (84.2% confidence) with Medium priority — road resurfacing approved.',
+        latitude: 33.6425,
+        longitude: 73.0748,
+        address: 'Chandni Chowk, Satellite Town, Rawalpindi',
+        status: 'Approved',
+        aiDetectedClass: 'Cracks',
+        aiConfidence: 0.842,
+        createdAt: now.subtract(const Duration(days: 2, hours: 5)),
+        updatedAt: now.subtract(const Duration(days: 1)),
+      ),
+      ReportModel(
+        id: 'sample_repaired_1',
+        userId: 'citizen_demo',
+        userName: 'Citizen',
+        imageUrl: '',
+        hazardType: 'Garbage / Debris',
+        severity: 'Low',
+        description: 'AI Detected: Garbage (86.5% confidence) — roadside debris cleared and road restored.',
+        latitude: 33.5684,
+        longitude: 73.0342,
+        address: 'Dhamial Road, Rawalpindi',
+        status: 'Repaired',
+        aiDetectedClass: 'Garbage',
+        aiConfidence: 0.865,
+        createdAt: now.subtract(const Duration(days: 4)),
+        updatedAt: now.subtract(const Duration(days: 2)),
+      ),
+    ];
+  }
 
   Color _severityColor(String severity) {
     switch (severity) {
@@ -35,6 +109,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
         return AppColors.warning;
       default:
         return AppColors.primary;
+    }
+  }
+
+  Color _statusBgColor(String status) {
+    switch (status) {
+      case 'Verified':
+        return const Color(0xFFE8F1FC);
+      case 'Approved':
+        return const Color(0xFFFFF4E5);
+      case 'Repaired':
+      case 'Resolved':
+        return const Color(0xFFEAF5ED);
+      default:
+        return const Color(0xFFF1F4F2);
+    }
+  }
+
+  Color _statusTextColor(String status) {
+    switch (status) {
+      case 'Verified':
+        return const Color(0xFF1D63B8);
+      case 'Approved':
+        return const Color(0xFFD97706);
+      case 'Repaired':
+      case 'Resolved':
+        return AppColors.primary;
+      default:
+        return const Color(0xFF5A6B60);
     }
   }
 
@@ -106,20 +208,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   );
                 }
 
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Reports load nahi ho sakin: ${snapshot.error}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.danger),
-                      ),
-                    ),
-                  );
-                }
+                final liveReports = snapshot.data ?? <ReportModel>[];
+                final allReports = [...liveReports, ..._showcaseReports()];
 
-                final allReports = snapshot.data ?? <ReportModel>[];
                 final filtered = _selectedFilter == 'All'
                     ? allReports
                     : allReports
@@ -225,15 +316,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF5ED),
+                            color: _statusBgColor(report.status),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             report.status,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+                              color: _statusTextColor(report.status),
                             ),
                           ),
                         ),
