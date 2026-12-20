@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -14,6 +16,19 @@ class AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static bool _googleInitialized = false;
 
+  // Guard stream taake verification ke dauran Home screen par flicker na ho
+  static final StreamController<bool> _verifyingController =
+      StreamController<bool>.broadcast();
+  static bool _isVerifyingLogin = false;
+
+  static bool get isVerifyingLogin => _isVerifyingLogin;
+  static Stream<bool> get verifyingStream => _verifyingController.stream;
+
+  static void _setVerifying(bool value) {
+    _isVerifyingLogin = value;
+    _verifyingController.add(value);
+  }
+
   User? get currentUser => _auth.currentUser;
 
   Stream<User?> get authStateChanges => _auth.authStateChanges();
@@ -27,7 +42,6 @@ class AuthService {
     }
   }
 
-  /// Sign Up: Creates account with Name, Email & Password
   Future<UserCredential> signUp({
     required String name,
     required String email,
@@ -59,7 +73,6 @@ class AuthService {
     return credential;
   }
 
-  /// Sign Up Helper: Fetches Name & Email from Google without querying Firestore before login
   Future<GoogleProfileData> fetchGoogleAccountForSignUp() async {
     await _ensureGoogleInitialized();
 
@@ -76,7 +89,6 @@ class AuthService {
     );
   }
 
-  /// Login with Email & Password
   Future<UserCredential> login({
     required String email,
     required String password,
@@ -87,7 +99,6 @@ class AuthService {
     );
   }
 
-  /// Login with Google: Authenticates first, then verifies user exists in Firestore
   Future<UserCredential> loginWithGoogle() async {
     await _ensureGoogleInitialized();
 
@@ -104,33 +115,36 @@ class AuthService {
       idToken: googleAuth.idToken,
     );
 
-    // Pehle Firebase Auth mein sign in karein taake request.auth valid ho jaye
-    final UserCredential userCredential = await _auth.signInWithCredential(
-      credential,
-    );
-
-    final User? user = userCredential.user;
-    if (user == null) {
-      throw Exception('Google authentication failed.');
-    }
-
-    // Ab authenticated user ke sath apni Firestore profile document check karein
-    final docSnap = await _firestore.collection('users').doc(user.uid).get();
-
-    if (!docSnap.exists) {
-      // Agar pehle Sign Up nahi kiya tha to naya auth record delete karke Sign Up ka kahein
-      try {
-        await user.delete();
-      } catch (_) {
-        await _auth.signOut();
-      }
-      await GoogleSignIn.instance.signOut();
-      throw Exception(
-        'Account not found for ${googleUser.email}. Please Sign Up first and set a password.',
+    // Navigation ko hold karein jab tak Firestore check mukammal na ho jaye
+    _setVerifying(true);
+    try {
+      final UserCredential userCredential = await _auth.signInWithCredential(
+        credential,
       );
-    }
 
-    return userCredential;
+      final User? user = userCredential.user;
+      if (user == null) {
+        throw Exception('Google authentication failed.');
+      }
+
+      final docSnap = await _firestore.collection('users').doc(user.uid).get();
+
+      if (!docSnap.exists) {
+        try {
+          await user.delete();
+        } catch (_) {
+          await _auth.signOut();
+        }
+        await GoogleSignIn.instance.signOut();
+        throw Exception(
+          'No account is registered with ${googleUser.email}. Please Sign Up first and set a password.',
+        );
+      }
+
+      return userCredential;
+    } finally {
+      _setVerifying(false);
+    }
   }
 
   Future<Map<String, dynamic>?> getUserProfile() async {
