@@ -16,10 +16,12 @@ class AuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   static bool _googleInitialized = false;
 
-  // Guard stream taake verification ke dauran Home screen par flicker na ho
   static final StreamController<bool> _verifyingController =
       StreamController<bool>.broadcast();
   static bool _isVerifyingLogin = false;
+
+  // Rebuild hone par bhi error message mehfooz rakhne ke liye
+  static String? pendingLoginPopupError;
 
   static bool get isVerifyingLogin => _isVerifyingLogin;
   static Stream<bool> get verifyingStream => _verifyingController.stream;
@@ -101,6 +103,7 @@ class AuthService {
 
   Future<UserCredential> loginWithGoogle() async {
     await _ensureGoogleInitialized();
+    pendingLoginPopupError = null;
 
     try {
       await GoogleSignIn.instance.signOut();
@@ -115,7 +118,6 @@ class AuthService {
       idToken: googleAuth.idToken,
     );
 
-    // Navigation ko hold karein jab tak Firestore check mukammal na ho jaye
     _setVerifying(true);
     try {
       final UserCredential userCredential = await _auth.signInWithCredential(
@@ -130,15 +132,18 @@ class AuthService {
       final docSnap = await _firestore.collection('users').doc(user.uid).get();
 
       if (!docSnap.exists) {
+        const msgPrefix = 'No account is registered with ';
+        final errMsg =
+            '$msgPrefix${googleUser.email}. Please Sign Up first and set a password.';
+        pendingLoginPopupError = errMsg;
+
         try {
           await user.delete();
         } catch (_) {
           await _auth.signOut();
         }
         await GoogleSignIn.instance.signOut();
-        throw Exception(
-          'No account is registered with ${googleUser.email}. Please Sign Up first and set a password.',
-        );
+        throw Exception(errMsg);
       }
 
       return userCredential;
