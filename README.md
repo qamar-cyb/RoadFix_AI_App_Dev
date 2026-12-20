@@ -1,8 +1,7 @@
 🛣️ RoadFix AI — Smart Road Hazard Detection & Geo-Reporting Platform
 
-
-
-    An AI-powered citizen reporting mobile application that detects road hazards in real time, tags exact GPS coordinates, and visualizes city-wide road conditions on an interactive map.
+Building Safer Roads, Together.
+An AI-powered citizen reporting mobile application that detects road hazards in real time, tags exact GPS coordinates, and visualizes city-wide road conditions on an interactive map.
 
 📌 Overview
 
