@@ -12,7 +12,20 @@
           "package_name": "com.example.roadfix_ai"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "486505885496-hsd9dgcgv9mnjjpc6i5mdf76qgpjmucl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.roadfix_ai",
+            "certificate_hash": "3f58a5ace5bde71ccbdd920ba985fe74b4bcaffa"
+          }
+        },
+        {
+          "client_id": "486505885496-a3lnb77lt3h2n9qvg1f3e7sc5i6v8dpu.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBn11Bvo81CAejfmQMPvSAvK_Qj6aYfk14"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "486505885496-a3lnb77lt3h2n9qvg1f3e7sc5i6v8dpu.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
