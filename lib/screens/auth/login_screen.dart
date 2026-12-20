@@ -52,7 +52,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: AppColors.danger),
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: AppColors.danger,
+        ),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -63,21 +66,28 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isGoogleLoading = true);
 
     try {
-      await _authService.signInWithGoogle();
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message ?? 'Google sign-in failed.'),
-          backgroundColor: AppColors.danger,
-        ),
-      );
+      await _authService.loginWithGoogle();
     } catch (e) {
       if (!mounted) return;
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      // Agar user ne picker band kiya to error snackbar na dikhayein
+      if (msg.toLowerCase().contains('cancel')) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Google sign-in error: $e'),
+          content: Text(msg),
           backgroundColor: AppColors.danger,
+          duration: const Duration(seconds: 4),
+          action: msg.contains('Sign Up')
+              ? SnackBarAction(
+                  label: 'Sign Up',
+                  textColor: Colors.white,
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SignupScreen()),
+                  ),
+                )
+              : null,
         ),
       );
     } finally {
@@ -245,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: (_isLoading || _isGoogleLoading)
                         ? null
                         : _loginWithGoogle,
-                    label: 'Continue with Google',
+                    label: 'Sign in with Google',
                   ),
                   const SizedBox(height: 24),
                   Row(
