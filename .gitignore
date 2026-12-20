@@ -52,3 +52,7 @@ backend/.env
 backend/venv/
 **/__pycache__/
 
+# Backend secrets & Python environment
+**/.env
+**/venv/
+**/__pycache__/
