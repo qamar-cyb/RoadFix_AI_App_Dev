@@ -70,24 +70,50 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
-      // Agar user ne picker band kiya to error snackbar na dikhayein
       if (msg.toLowerCase().contains('cancel')) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          backgroundColor: AppColors.danger,
-          duration: const Duration(seconds: 4),
-          action: msg.contains('Sign Up')
-              ? SnackBarAction(
-                  label: 'Sign Up',
-                  textColor: Colors.white,
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SignupScreen()),
-                  ),
-                )
-              : null,
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          icon: const Icon(
+            Icons.person_off_outlined,
+            color: AppColors.danger,
+            size: 38,
+          ),
+          title: const Text(
+            'Account Not Available',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+          content: Text(
+            msg,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, height: 1.4),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Close'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SignupScreen()),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(120, 42),
+              ),
+              child: const Text('Sign Up Now'),
+            ),
+          ],
         ),
       );
     } finally {
