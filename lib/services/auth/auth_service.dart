@@ -2,6 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+class GoogleProfileData {
+  final String name;
+  final String email;
+
+  const GoogleProfileData({required this.name, required this.email});
+}
+
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -20,6 +27,7 @@ class AuthService {
     }
   }
 
+  /// Sign Up: Creates account with Name, Email & Password
   Future<UserCredential> signUp({
     required String name,
     required String email,
@@ -51,6 +59,41 @@ class AuthService {
     return credential;
   }
 
+  /// Sign Up Helper: Fetches Name & Email from Google without creating account yet
+  Future<GoogleProfileData> fetchGoogleAccountForSignUp() async {
+    await _ensureGoogleInitialized();
+
+    // Sign out previous cached selection so user can pick any account cleanly
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
+
+    final GoogleSignInAccount googleUser = await GoogleSignIn.instance
+        .authenticate();
+
+    final email = googleUser.email.trim().toLowerCase();
+
+    // Check if email already exists in Firestore users collection
+    final existing = await _firestore
+        .collection('users')
+        .where('email', isEqualTo: email)
+        .limit(1)
+        .get();
+
+    if (existing.docs.isNotEmpty) {
+      await GoogleSignIn.instance.signOut();
+      throw Exception(
+        'This Google email ($email) is already registered. Please Sign In instead.',
+      );
+    }
+
+    return GoogleProfileData(
+      name: googleUser.displayName?.trim() ?? '',
+      email: email,
+    );
+  }
+
+  /// Login with Email & Password
   Future<UserCredential> login({
     required String email,
     required String password,
@@ -61,11 +104,32 @@ class AuthService {
     );
   }
 
-  Future<UserCredential?> signInWithGoogle() async {
+  /// Login with Google: ONLY allows users who already signed up in database
+  Future<UserCredential> loginWithGoogle() async {
     await _ensureGoogleInitialized();
+
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {}
 
     final GoogleSignInAccount googleUser = await GoogleSignIn.instance
         .authenticate();
+
+    final email = googleUser.email.trim().toLowerCase();
+
+    // Verify account exists in Firestore before logging in
+    final existing = await _firestore
+        .collection('users')
+        .where('email', isEqualTo: email)
+        .limit(1)
+        .get();
+
+    if (existing.docs.isEmpty) {
+      await GoogleSignIn.instance.signOut();
+      throw Exception(
+        'Account not found for $email. Please Sign Up first and set a password.',
+      );
+    }
 
     final GoogleSignInAuthentication googleAuth = googleUser.authentication;
 
@@ -73,31 +137,7 @@ class AuthService {
       idToken: googleAuth.idToken,
     );
 
-    final UserCredential userCredential = await _auth.signInWithCredential(
-      credential,
-    );
-
-    final User? user = userCredential.user;
-    if (user != null) {
-      final docRef = _firestore.collection('users').doc(user.uid);
-      final docSnap = await docRef.get();
-
-      if (!docSnap.exists) {
-        await docRef.set({
-          'uid': user.uid,
-          'name': user.displayName?.trim().isNotEmpty == true
-              ? user.displayName!.trim()
-              : googleUser.displayName ?? 'Citizen',
-          'email': (user.email ?? googleUser.email).trim().toLowerCase(),
-          'role': 'citizen',
-          'isActive': true,
-          'createdAt': FieldValue.serverTimestamp(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
-    }
-
-    return userCredential;
+    return await _auth.signInWithCredential(credential);
   }
 
   Future<Map<String, dynamic>?> getUserProfile() async {
